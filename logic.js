@@ -137,9 +137,33 @@ const Logic = (() => {
       required: { done: requiredDone.length, total: required.length }, credits };
   }
 
+  // Bachelor of Computer Science (BP094): 1 Year Two program option + 8 combination courses (see pathDefs).
+  // Each combination is checked with the same matching the study paths use, so a course fills one place only.
+  function evaluateCS(data, state) {
+    const courses = byId(data);
+    const done = expandDone(data, state.done);
+    const elective = electiveDone(data, done);
+    const statuses = data.groups.map((g) => groupStatus(g, elective, done));
+    const options = [...elective].filter((id) => courses[id].groups.length || (courses[id].lists || []).length).map((id) => courses[id]);
+    const U = uniCount(data, state, done);
+    const pathways = pathDefs(data).map((def) => {
+      const r = bestPath(data, state, done, [def]);
+      const groups = r && r.sel.length ? ` - ${r.left ? 'closest: ' : ''}${r.sel.map((id) => data.groups.find((g) => g.id === id).name).join(' + ')}` : '';
+      return { id: def.id, label: def.label + groups + (r && r.left ? ` (${r.left} more needed)` : ''), met: !!(r && r.met) };
+    });
+    const required = data.courses.filter((c) => c.required);
+    const requiredDone = required.filter((c) => done.has(c.id));
+    const sum = (list) => list.reduce((t, c) => t + c.credits, 0);
+    const credits = { required: sum(requiredDone), programOptions: sum(options), university: U * CONFIG.uniCredits };
+    credits.total = credits.required + credits.programOptions + credits.university;
+    return { statuses, D: options.length, U, pathways, electivesMet: pathways.some((p) => p.met),
+      required: { done: requiredDone.length, total: required.length }, credits };
+  }
+
   function evaluateAny(data, state) {
     if (data.ruleset === 'techoptions') return evaluateTech(data, state);
     if (data.ruleset === 'streams') return evaluateStreams(data, state);
+    if (data.ruleset === 'cs') return evaluateCS(data, state);
     const courses = byId(data);
     const done = expandDone(data, state.done);
     const elective = electiveDone(data, done);
@@ -186,10 +210,26 @@ const Logic = (() => {
   // ---------- study paths ----------
   // A path is one way to finish the electives. The student picks one; every completed elective course then plays
   // one role in it (counts towards a major, a minor, program options ...), chosen automatically and changeable.
-  const ROLE_NAMES = { it: 'IT / Advanced IT option', general: 'General option', tech: 'Technical option', uni: 'University elective' };
+  const ROLE_NAMES = { it: 'IT / Advanced IT option', general: 'General option', tech: 'Technical option', uni: 'University elective',
+    progopt: 'Program option (Year Two)' };
+  // A group may fill a pick when its type matches (and, for a "CS minor" pick, when it is a Computer Science group).
+  const pickOK = (pk, g) => !!g && g.type === pk.type && (!pk.cs || !!g.cs);
   function pathDefs(data) {
     const g = (id) => data.groups.find((x) => x.id === id);
     const need = (id) => (g(id) ? g(id).need : 4);
+    if (data.ruleset === 'cs') {           // BP094: every path also needs the Year Two program option
+      const po = { role: 'progopt', n: 1 };
+      return [
+        { id: 'major', label: '1 major (8 courses)', picks: [{ type: 'Major', label: 'Major' }], uni: 0,
+          slots: (s) => [{ role: s[0], n: need(s[0]) }, po] },
+        { id: 'minors2', label: '1 CS minor + 1 more minor (4 + 4 courses)',
+          picks: [{ type: 'Minor', label: 'CS minor', cs: true }, { type: 'Minor', label: 'Second minor' }], uni: 0,
+          slots: (s) => [...s.map((id) => ({ role: id, n: need(id) })), po] },
+        { id: 'minor-options', label: '1 CS minor + 4 CS options or university electives', picks: [{ type: 'Minor', label: 'CS minor', cs: true }], uni: 0,
+          slots: (s) => [{ role: s[0], n: need(s[0]) }, { role: 'option', n: 4, uniFill: true }, po] },
+        { id: 'options-uni', label: '4 CS options + 4 university electives', picks: [], uni: 4, slots: () => [{ role: 'option', n: 4 }, po] },
+      ];
+    }
     if (data.ruleset === 'electives8') return [
       { id: 'major', label: '1 major (8 courses)', picks: [{ type: 'Major', label: 'Major' }], uni: 0,
         slots: (s) => [{ role: s[0], n: need(s[0]) }] },
@@ -215,27 +255,37 @@ const Logic = (() => {
   function roleLabel(data, role) {
     const g = data.groups.find((x) => x.id === role);
     if (g) return `${g.type}: ${g.name}`;
-    if (role === 'option') return data.ruleset === 'electives8' ? 'Program option' : 'Minor course (any minor)';
+    if (role === 'option') return { electives8: 'Program option', cs: 'CS option' }[data.ruleset] || 'Minor course (any minor)';
     return ROLE_NAMES[role] || role;
   }
+  // 'option' courses: any course in a major/minor (BP094: only the Computer Science majors and minors).
+  const isOptionCourse = (data, c) => (data.ruleset === 'cs'
+    ? c.groups.some((id) => (data.groups.find((x) => x.id === id) || {}).cs) : c.groups.length > 0);
   // Courses that may play a role.
   function eligible(data, role) {
     const g = data.groups.find((x) => x.id === role);
     if (g) return new Set(g.members.filter((id) => byId(data)[id] && !byId(data)[id].required));
-    return new Set(data.courses.filter((c) => !c.required && (role === 'option' ? c.groups.length > 0 : (c.lists || []).includes(role))).map((c) => c.id));
+    return new Set(data.courses.filter((c) => !c.required && (role === 'option' ? isOptionCourse(data, c) : (c.lists || []).includes(role))).map((c) => c.id));
   }
   function validRoles(data) {
-    return new Set(['none', 'uni', 'option', 'it', 'general', 'tech', ...data.groups.map((g) => g.id)]);
+    return new Set(['none', 'uni', 'option', 'it', 'general', 'tech', 'progopt', ...data.groups.map((g) => g.id)]);
   }
 
   // Place completed elective courses into the path's places (largest matching), honouring the student's own role choices.
   function evaluatePath(data, state, done) {
     const def = pathDefs(data).find((p) => p.id === state.path);
     if (!def) return null;
-    const sel = (state.pathGroups || []).filter((id, i) => data.groups.some((x) => x.id === id && x.type === (def.picks[i] || {}).type));
-    if (sel.length < def.picks.length || new Set(sel).size < sel.length) return { def, incomplete: true, sel, met: false };
+    const sel = (state.pathGroups || []).slice(0, def.picks.length);
+    if (sel.length < def.picks.length || !sel.every((id, i) => pickOK(def.picks[i], data.groups.find((x) => x.id === id)))
+      || new Set(sel).size < sel.length) return { def, incomplete: true, sel: [], met: false };
     const groups = def.slots(sel);
-    const slots = groups.flatMap((gr) => Array.from({ length: gr.n }, () => ({ role: gr.role, ok: eligible(data, gr.role) })));
+    // a group's mandatory courses get places of their own, so the group is only full when they are in it
+    const slots = groups.flatMap((gr) => {
+      const ok = eligible(data, gr.role);
+      const g = data.groups.find((x) => x.id === gr.role);
+      const must = g ? (g.mandatory || []).filter((id) => ok.has(id)).slice(0, gr.n) : [];
+      return Array.from({ length: gr.n }, (_, k) => ({ role: gr.role, uniFill: !!gr.uniFill, ok: k < must.length ? new Set([must[k]]) : ok }));
+    });
     const elective = [...electiveDone(data, done)];
     const ov = state.roles || {};
     const allowed = (id, i) => ov[id] !== 'none' && (!ov[id] || ov[id] === slots[i].role) && slots[i].ok.has(id);
@@ -249,7 +299,8 @@ const Logic = (() => {
       }
       return false;
     };
-    slots.forEach((_, i) => tryFill(i, new Set()));
+    // places a university elective cannot fill go first: a filled place stays filled, so courses go there before uniFill places
+    [...slots.keys()].sort((a, b) => slots[a].uniFill - slots[b].uniFill).forEach((i) => tryFill(i, new Set()));
     const U = uniCount(data, state, done);
     const assigned = {};
     owner.forEach((id, i) => { if (id) assigned[id] = slots[i].role; });
@@ -270,18 +321,18 @@ const Logic = (() => {
   // Roles a course could play anywhere in this program (for the role dropdown when no path is chosen yet).
   function rolesFor(data, c) {
     const out = c.groups.map((id) => ({ role: id, label: roleLabel(data, id) }));
-    if (c.groups.length && data.ruleset !== 'streams') out.push({ role: 'option', label: roleLabel(data, 'option') });   // streams programs have no free 'option' role
+    if (isOptionCourse(data, c) && data.ruleset !== 'streams') out.push({ role: 'option', label: roleLabel(data, 'option') });   // streams programs have no free 'option' role
     (c.lists || []).filter((l) => l !== 'uni').forEach((l) => out.push({ role: l, label: roleLabel(data, l) }));
     if (!c.required && !c.uni) out.push({ role: 'uni', label: roleLabel(data, 'uni') });      // any other course may be counted as a university elective
     return out;
   }
 
   // No path chosen: find the path (and groups) that the completed courses and the student's role choices fit best.
-  function bestPath(data, state, done) {
+  function bestPath(data, state, done, defs = pathDefs(data)) {
     let best = null;
-    for (const def of pathDefs(data)) {
+    for (const def of defs) {
       const combos = def.picks.reduce((acc, pk) => acc.flatMap((c) =>
-        data.groups.filter((g) => g.type === pk.type && !c.includes(g.id)).map((g) => [...c, g.id])), [[]]);
+        data.groups.filter((g) => pickOK(pk, g) && !c.includes(g.id)).map((g) => [...c, g.id])), [[]]);
       for (const combo of combos) {
         const r = evaluatePath(data, { ...state, path: def.id, pathGroups: combo }, done);
         if (r && !r.incomplete && (!best || r.left < best.left)) best = r;
@@ -344,7 +395,7 @@ const Logic = (() => {
     return Math.floor(i / CONFIG.termsPerYear) + '-' + ((i % CONFIG.termsPerYear) + 1);
   }
 
-  return { evaluate, evaluatePath, bestPath, rolesFor, pathDefs, roleLabel, eligible, validRoles, expandDone, planCheck, offering, offeredIn, byId, isTerm, termFor };
+  return { evaluate, evaluatePath, bestPath, rolesFor, pathDefs, pickOK, roleLabel, eligible, validRoles, expandDone, planCheck, offering, offeredIn, byId, isTerm, termFor };
 })();
 
 if (typeof module !== 'undefined') module.exports = { Logic, CONFIG }; // lets Node tests import it

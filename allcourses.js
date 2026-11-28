@@ -2,7 +2,7 @@
 // Reads window.PROGRAMS only (no student data), so it works before a program is chosen.
 const PROGRAMS = window.PROGRAMS || {};
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const LIST_NAMES = { it: 'IT / Advanced IT option', general: 'General option', tech: 'Technical option', uni: 'University elective' };
+const LIST_NAMES = { it: 'IT / Advanced IT option', general: 'General option', tech: 'Technical option', progopt: 'Program option (Year Two)', uni: 'University elective' };
 const TERMS = [...new Set(Object.values(PROGRAMS).flatMap((p) => p.terms))].sort();
 
 // one record per code: name, credits, roles [{program, role, kind}], offering per term

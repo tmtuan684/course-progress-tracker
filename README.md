@@ -1,4 +1,4 @@
-# SSET IT & SE & CS Study Plan (RMIT Saigon South: BP162VI23, BP162OPVI, BH120 and BH120VRI23)
+# SSET IT & SE & CS Study Plan (RMIT Saigon South: BP162VI23, BP162OPVI, BH120, BH120VRI23 and BP094)
 
 A small web app where a student ticks completed courses, sees progress toward the degree, and plans courses for upcoming semesters. It is plain HTML, CSS and JavaScript with no framework, no build step and no server. It does the same job as `Course_List.xlsx`, but handles course-selection rules that were awkward in Excel.
 
@@ -19,9 +19,9 @@ Keep all files in one folder and double-click `index.html`. To share it with stu
 | `logic.js` | The degree rules as pure functions (no page code), so they can be tested in Node. |
 | `allcourses.html`, `allcourses.js` | All courses page: every course across the programs once, with the programs and roles that use it and its 2026 offering. |
 | `programs.html`, `programs.js` | The first page: the student chooses a program. Every other page redirects here until a program is chosen. |
-| `programs/*.js` | One data file per program (`bp162vi23.js`, `bp162opvi.js`, `bh120.js`, `bh120vri23.js`), each adding itself to `window.PROGRAMS`. |
+| `programs/*.js` | One data file per program (`bp162vi23.js`, `bp162opvi.js`, `bh120.js`, `bh120vri23.js`, `bp094.js`), each adding itself to `window.PROGRAMS`. |
 | `data/make_data.py` | Regenerates `programs/bp162vi23.js` from `Course_List.xlsx` and the handbook text. Not needed to run the site. |
-| `data/make_opvi.py`, `data/make_bh120.py`, `data/make_bh120vri23.py` | Regenerate `programs/bp162opvi.js` and `programs/bh120.js` from the course lists written inside them. |
+| `data/make_opvi.py`, `data/make_bh120.py`, `data/make_bh120vri23.py`, `data/make_bp094.py` | Regenerate `programs/bp162opvi.js`, `programs/bh120.js`, `programs/bh120vri23.js` and `programs/bp094.js` from the course lists written inside them. |
 
 Every page loads its scripts in this order: `data.js`, `logic.js`, `ui.js`, then its own script.
 
@@ -140,6 +140,25 @@ To add another program, create `programs/<code>.js` the same way (copy `data/mak
 Same 26 core courses count and 2 university electives, but the 4 technical options become 4 minor courses, taken from one minor or from any minors (so the app accepts any 4 minor courses). The minors are the 8 minors of BP162VI23, read from `programs/bp162vi23.js` by `data/make_bh120vri23.py` (run `make_data.py` first when the minors change). A minor course that is a core course in this edition (for example Full Stack Development) is dropped from the minor, because a core course cannot count twice. The handbook says each minor's courses must be done in the listed order; the app shows suggestions in that order but does not enforce it. Majors are not offered, because the program summary lists only minors.
 
 Assumptions: Software Requirements Engineering and Usability Engineering have no code in the handbook text (`SREQ-TBC`, `USABEN-TBC`); the sequence order is a suggestion; Digital Economy has no published course list in the handbook text, as in BP162VI23.
+
+### BP094 (Bachelor of Computer Science, Saigon South plan BP094VRI)
+
+Built by `data/make_bp094.py` from the handbook program guide (`p5_code=BP094VRI`) and the RMIT Vietnam program page. Run `python3 -I data/make_bp094.py programs/bp094.js`, then `python3 -I data/add_uni_electives.py`. It uses the `cs` rule set: 13 core courses (180 credit points, including two 24-point studios), 1 Year Two **program option** (Software Engineering: Process and Tools, Artificial Intelligence or Machine Learning), and 8 combination courses, 288 credit points in total. The combinations are:
+
+1. 1 major (Advanced Computer Science, Cyber Security or Enterprise Systems Development).
+2. 1 CS minor + 1 more minor (a CS minor or Digital Economy / Entrepreneurship).
+3. 1 CS minor + 4 CS options or university electives (the handbook's combinations 3 and 4, merged as on the program page).
+4. 4 CS options + 4 university electives.
+
+A *CS option* is any course in a CS major or CS minor (groups with `cs: true`); the two cross-disciplinary minors are not CS options. Every path also needs the program option, which is a place of its own, so a course used as the program option does not also count towards a major or minor. Courses shared with other programs reuse their names, prerequisites and 2026 SGS offering from those files.
+
+A group's `mandatory` courses now get places of their own in the study-path matching (in every program). The ESD minor in BP094 requires Further Programming and Full Stack Development, because Full Stack Development is not a BP094 core course.
+
+Assumptions to check:
+- Combination 2 is read as a second complete minor, not as 4 loose courses from any minors.
+- The Data Science, Enterprise Systems Development, Cyber Assurance and cross-disciplinary minor lists were read from the handbook page summary rather than its verbatim text. Confirm them against the handbook.
+- Java Programming Studio, C++ Programming Bootcamp and Studio, Mathematics for Computing 1, Essentials of Computing, Operating Systems Principles and Intelligent Decision Making have no 2026 offering data.
+- Hanoi codes (`hn`) are filled only for courses already known from BP162VI23.
 
 ## Yearly changes: replaced and equivalent courses
 

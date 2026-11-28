@@ -11,7 +11,7 @@ const NOGROUPS = !data.groups.length;                 // programs with no major 
 // label and stream flag for each open box, in order (programs without labels get plain boxes)
 const slotMeta = data.sequence.flatMap((sem) => Array.from({ length: sem.open }, (_, k) => (sem.slots && sem.slots[k]) || {}));
 const streamRank = {};                      // box index -> position among the boxes a stream/major fills
-slotMeta.reduce((n, m, i) => { if (!STREAMS || m.stream) { streamRank[i] = n; return n + 1; } return n; }, 0);
+slotMeta.reduce((n, m, i) => { if (m.stream !== false && (!STREAMS || m.stream)) { streamRank[i] = n; return n + 1; } return n; }, 0);
 const updateSaved = (changes) => saveState({ ...loadState(), ...changes });   // keep the rest of the saved progress
 
 const saved = loadState();

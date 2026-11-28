@@ -16,7 +16,7 @@ function pathCard(ev) {
   const defs = Logic.pathDefs(data);
   const def = defs.find((p) => p.id === state.path);
   const picks = def ? def.picks.map((pk, i) => {
-    const opts = data.groups.filter((g) => g.type === pk.type)
+    const opts = data.groups.filter((g) => Logic.pickOK(pk, g))
       .map((g) => `<option value="${esc(g.id)}" ${state.pathGroups[i] === g.id ? 'selected' : ''}>${esc(g.name)}</option>`).join('');
     return `<label>${esc(pk.label)} <select class="pathgroup" data-i="${i}"><option value="">Choose…</option>${opts}</select></label>`;
   }).join('') : '';
@@ -72,7 +72,7 @@ function renderProgress() {
     </div>`;
 
   // Credit points sit in the fixed bar beside the student name, so they stay visible while ticking.
-  const optionsName = { electives8: 'Major / minor / program options', streams: 'IT, stream & general options',
+  const optionsName = { electives8: 'Major / minor / program options', cs: 'Major / minor / program options', streams: 'IT, stream & general options',
     techoptions: data.groups.length ? 'Minor courses' : 'Technical options' }[data.ruleset] || 'Program options';
   const count = (n) => `<em>${n} course${n === 1 ? '' : 's'}</em>`;     // completed courses of that type
   const uniDone = ev.U;                                                 // placeholders ticked + courses counted as university electives
