@@ -744,3 +744,12 @@ body > main { flex: 1 0 auto; width: 100%; box-sizing: border-box; }
   background: var(--major); color: #3a2a00; font-weight: 700; font-size: 12px; }
 .tr-note { margin: 0; padding: 8px 12px; border-left: 4px solid var(--major); border-radius: 6px; background: #fff8e1; }
 .grade { white-space: nowrap; }
+/* guide: the two ways to start (My transcript or My progress) */
+.guide-ways { margin-bottom: 12px; }
+.guide-ways h2 { margin: 0 0 8px; font-size: 1.1rem; color: var(--navy); }
+.guide-ways .ways { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; }
+.guide-ways .way { display: grid; gap: 4px; padding: 10px 14px; border: 1px solid rgba(0, 0, 84, .18); border-left: 4px solid var(--red); border-radius: 8px;
+  color: var(--ink); text-decoration: none; background: #fff; }
+.guide-ways .way strong { color: var(--navy); }
+.guide-ways .way:hover { border-color: var(--navy); border-left-color: var(--red); background: #f7f7fc; }
+.guide-ways .hint { margin: 8px 0 0; }
