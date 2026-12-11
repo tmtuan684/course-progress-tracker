@@ -9,14 +9,14 @@
   --navy: #000054; --red: #e60028; --required: #000054;   /* RMIT deep navy and brand red */
 }
 * { box-sizing: border-box; }
-body { margin: 0; font: 15px/1.45 "Helvetica Neue", Helvetica, Arial, sans-serif; background: var(--bg); color: var(--ink); }
+body { margin: 0; font: clamp(14px, 13.2px + 0.22vw, 15px)/1.45 "Helvetica Neue", Helvetica, Arial, sans-serif; background: var(--bg); color: var(--ink); }
 /* Fixed-width title column so the nav sits in the same place on every page, whatever the title or buttons */
 header { display: grid; grid-template-columns: 340px auto 1fr; gap: 12px 24px; align-items: center;
-  padding: 16px 20px; background: var(--navy); color: #fff; }
+  padding: clamp(12px, 1.6vw, 16px) clamp(16px, 2vw, 20px); background: var(--navy); color: #fff; }
 header .actions { justify-self: end; flex-wrap: wrap; justify-content: flex-end; }
-@media (max-width: 900px) { header { grid-template-columns: 1fr; } header .actions { justify-self: start; } }
-header h1 { margin: 0; font-size: 22px; }
-header p { margin: 2px 0 0; opacity: .8; font-size: 13px; }
+@media (max-width: 1000px) { header { grid-template-columns: minmax(0, 1fr); } header .actions { justify-self: start; } }
+header h1 { margin: 0; font-size: clamp(18px, 16px + 0.6vw, 22px); }
+header p { margin: 2px 0 0; opacity: .8; font-size: clamp(12px, 11px + 0.25vw, 13px); }
 .actions { display: flex; gap: 8px; }
 button, .button { font: inherit; padding: 6px 12px; border: 1px solid #fff6; border-radius: 6px; background: #fff2;
   color: #fff; cursor: pointer; }
@@ -24,8 +24,8 @@ button:hover, .button:hover { background: #fff3; }
 button.danger { border-color: #ffb4ab; }
 
 /* Three panes: progress (left), courses (middle), semester plan (right). The side panes stick below the student bar. */
-main { display: grid; grid-template-columns: minmax(250px, 320px) minmax(0, 1fr) minmax(250px, 320px); gap: 20px;
-  padding: 20px; max-width: 1500px; margin: 0 auto; }
+main { display: grid; grid-template-columns: minmax(250px, 320px) minmax(0, 1fr) minmax(250px, 320px); gap: clamp(12px, 2vw, 20px);
+  padding: clamp(12px, 2vw, 20px); max-width: 1500px; margin: 0 auto; }
 #progress, #plan { align-self: start; position: sticky; top: calc(var(--bar-h, 0px) + 12px);
   max-height: calc(100vh - var(--bar-h, 0px) - 24px); overflow-y: auto; scrollbar-width: thin; }
 #progress { display: grid; gap: 14px; }
@@ -33,7 +33,7 @@ main { display: grid; grid-template-columns: minmax(250px, 320px) minmax(0, 1fr)
   main { grid-template-columns: minmax(250px, 320px) minmax(0, 1fr); }
   #plan { grid-column: 1 / -1; position: static; max-height: none; }
 }
-@media (max-width: 800px) { main { grid-template-columns: 1fr; } #progress { position: static; max-height: none; } }
+@media (max-width: 800px) { main { grid-template-columns: minmax(0, 1fr); } #progress { position: static; max-height: none; } }
 
 .card, #courses, #plan { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; }
 .card.done { border-color: var(--ok); box-shadow: 0 0 0 1px var(--ok) inset; }
@@ -90,8 +90,18 @@ small { color: var(--muted); }
 #student { position: sticky; top: 0; z-index: 10; background: var(--card); border-bottom: 1px solid var(--line);
   box-shadow: 0 2px 6px #0001; }
 .student-inner { display: flex; flex-wrap: wrap; gap: 10px 24px; justify-content: space-between; align-items: center;
-  max-width: 1500px; margin: 0 auto; padding: 10px 20px; }
-#credits { display: flex; flex-wrap: wrap; gap: 6px 18px; align-items: center; }
+  max-width: 1500px; margin: 0 auto; padding: 10px clamp(16px, 2vw, 20px); }
+#credits { display: flex; gap: 6px 18px; align-items: center; flex: 1 1 auto; min-width: 0; }
+.credit-items { display: flex; flex-wrap: wrap; gap: 6px 18px; align-items: center; justify-content: flex-end; flex: 1 1 auto; min-width: 0; }
+#credits .credits-title, #credits .credit.total { flex: none; white-space: nowrap; }
+#credits .credit.total { margin-left: auto; }
+/* narrow screens: "Credit points" and Total share the first line, the breakdown wraps below */
+@media screen and (max-width: 800px) {
+  #credits { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 12px; }
+  #credits .credits-title { grid-column: 1; grid-row: 1; }
+  #credits .credit.total { grid-column: 2; grid-row: 1; }
+  .credit-items { grid-column: 1 / -1; grid-row: 2; justify-content: flex-start; gap: 4px 18px; }
+}
 .credits-title { font-weight: 600; color: var(--navy); }
 .credit { display: inline-flex; align-items: baseline; gap: 6px; }
 .credit strong { font-size: 17px; }
@@ -326,3 +336,110 @@ h1, h2, h3, h4 { font-family: "Museo RMIT VN", "Helvetica Neue", Helvetica, Aria
 header h1 a.home-link { color: inherit; text-decoration: none; }
 header h1 a.home-link:hover { text-decoration: underline; text-underline-offset: 4px; }
 header h1 a.home-link:focus-visible { outline: 2px solid #fff; outline-offset: 3px; border-radius: 2px; }
+
+/* ---------- Responsive layout: tablets and phones ---------- */
+/* The Menu button (added by nav.js) folds the page links and action buttons on narrow screens. */
+.menu-toggle { display: none; }
+.menu-icon { position: relative; display: inline-block; width: 18px; height: 2px; margin: 6px 0; background: currentColor;
+  box-shadow: 0 -6px 0 currentColor, 0 6px 0 currentColor; transition: transform .15s; }
+@media print { .menu-toggle { display: none !important; } }
+
+@media screen and (max-width: 1000px) {
+  header > div:first-child { min-width: 0; }
+}
+
+/* nav.js picks one of three header layouts from the room available (see nav.js) */
+@media screen {
+  header.has-menu { position: relative; }
+  /* measuring pass: everything on one line, never painted */
+  header.has-menu.measuring { grid-template-columns: 340px max-content max-content max-content !important; }
+  header.has-menu.measuring > nav, header.has-menu.measuring > .actions { display: flex !important; flex-wrap: nowrap !important; flex-direction: row !important; }
+  header.has-menu.measuring .menu-toggle { display: inline-flex !important; }
+
+  header.has-menu .menu-toggle { align-items: center; gap: 8px; align-self: center; min-height: 40px; padding: 6px 12px; font-weight: 600; }
+  header.has-menu.menu-open .menu-icon { box-shadow: none; transform: rotate(45deg); }
+  header.has-menu.menu-open .menu-icon::after { content: ""; position: absolute; inset: 0; background: currentColor; transform: rotate(90deg); }
+  header.has-menu > .actions > * { min-height: 36px; display: flex; align-items: center; justify-content: center; text-align: center; }
+
+  /* wide: title, page links and buttons on one line */
+  header.has-menu.wide { grid-template-columns: 340px auto 1fr; }
+  header.has-menu.wide > .actions { flex-wrap: nowrap; justify-self: end; }
+
+  /* fold-actions: page links stay, the buttons drop down from the Menu button */
+  header.has-menu.fold-actions { grid-template-columns: 340px minmax(0, 1fr) auto; }
+  header.has-menu.fold-actions .menu-toggle { display: inline-flex; justify-self: end; }
+  header.has-menu.fold-actions > .actions { display: none; position: absolute; top: calc(100% - 4px); right: 20px; z-index: 20;
+    flex-direction: column; align-items: stretch; gap: 8px; min-width: 230px; padding: 12px;
+    background: var(--navy); border: 1px solid #fff3; border-top: 0; border-radius: 0 0 10px 10px; box-shadow: 0 10px 24px #0004; }
+  header.has-menu.fold-actions.menu-open > .actions { display: flex; }
+
+  /* fold-all: title and Menu button; page links and buttons open below */
+  header.has-menu.fold-all { grid-template-columns: minmax(0, 1fr) auto; gap: 10px 12px; }
+  header.has-menu.fold-all .menu-toggle { display: inline-flex; align-self: start; }
+  header.has-menu.fold-all > nav, header.has-menu.fold-all > .actions { display: none; grid-column: 1 / -1; }
+  header.has-menu.fold-all.menu-open > nav { display: flex; flex-direction: column; gap: 2px; padding-top: 8px; border-top: 1px solid #fff3; }
+  header.has-menu.fold-all > nav a { padding: 10px 12px; border-bottom: 0; border-left: 3px solid transparent; border-radius: 0 6px 6px 0; }
+  header.has-menu.fold-all > nav a.current { border-left-color: var(--red); background: #fff1; }
+  header.has-menu.fold-all.menu-open > .actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px;
+    justify-self: stretch; padding-top: 10px; border-top: 1px solid #fff3; }
+  header.has-menu.fold-all > .actions > * { min-height: 40px; }
+}
+
+@media screen and (max-width: 800px) {
+  /* the student bar is tall on a phone, so it scrolls away instead of covering the page */
+  #student { position: static; }
+  #student label { display: flex; flex-direction: column; gap: 4px; flex: 1 1 100%; }
+  #student input { width: 100%; }
+}
+
+@media screen and (max-width: 600px) {
+  .card, #courses, #plan { padding: 12px clamp(12px, 3vw, 16px); }
+  /* course rows: the plan / role dropdown moves under the course name */
+  .course { grid-template-columns: auto minmax(0, 1fr); gap: 6px 10px; }
+  .course .plan { grid-column: 2; justify-items: start; }
+  .plan select, .roleSel { max-width: 100%; }
+  /* search boxes and filters take the full width, one per line */
+  .toolbar > input, .toolbar > select { flex: 1 1 100%; min-width: 0; max-width: 100%; }
+  /* sequence page choices stack */
+  .ctl-row { flex-direction: column; align-items: stretch; gap: 8px; }
+  .ctl-row label { flex-direction: column; align-items: stretch; gap: 4px; }
+  .seq-controls select { margin-left: 0; width: 100%; }
+  .seq-sem { padding: 6px 0; }
+  .seq-sem h3 { margin: 0; }
+  #table { font-size: 13px; }
+  #table th, #table td { padding: 6px; }
+  #welcome { padding: 1rem; }
+}
+
+/* sequence legend: swatch and label kept together */
+.legend .lg { display: inline-flex; align-items: center; gap: 6px; }
+.legend .lg .sw { margin-right: 0; }
+
+/* course list tables: the code column stays visible while the term columns scroll sideways */
+@media screen and (max-width: 600px) {
+  #table th:first-child, #table td:first-child { position: sticky; left: 0; z-index: 1; background: var(--card); box-shadow: 1px 0 0 var(--line); }
+  #table th:first-child { z-index: 2; background: var(--navy); }
+}
+
+nav a { white-space: nowrap; }
+/* without JavaScript (no Menu button) on medium screens: page links beside the title, action buttons on a second row */
+@media screen and (min-width: 1001px) and (max-width: 1599px) {
+  header:not(.has-menu) { grid-template-columns: 340px minmax(0, 1fr); }
+  header:not(.has-menu) .actions { grid-column: 1 / -1; justify-self: end; }
+}
+
+/* Smooth resizing: the scrollbar always keeps its space (no sideways jump when it appears),
+   and transitions pause while the window is being resized (nav.js adds .resizing) */
+html { scrollbar-gutter: stable; }
+.resizing *, .resizing *::before, .resizing *::after { transition: none !important; animation: none !important; }
+
+/* EN | VI language switch (added by i18n.js) under the app title */
+header > div:first-child { display: flex; flex-wrap: wrap; align-items: center; column-gap: 10px; }
+header > div:first-child > h1 { flex-basis: 100%; }
+.lang-switch { display: inline-flex; margin-top: 2px; border: 1px solid #fff6; border-radius: 6px; overflow: hidden; }
+.lang-switch button { border: 0; border-radius: 0; padding: 1px 8px; font-size: 12px; font-weight: 600; line-height: 1.5; background: transparent; color: #fffc; }
+.lang-switch button + button { border-left: 1px solid #fff6; }
+.lang-switch button[aria-pressed="true"] { background: #fff; color: var(--navy); }
+.lang-switch button:hover:not([aria-pressed="true"]) { background: #fff2; color: #fff; }
+.lang-switch button:focus-visible { outline: 2px solid #fff; outline-offset: -2px; }
+@media print { .lang-switch { display: none !important; } }

@@ -18,24 +18,24 @@ function pathCard(ev) {
   const picks = def ? def.picks.map((pk, i) => {
     const opts = data.groups.filter((g) => Logic.pickOK(pk, g))
       .map((g) => `<option value="${esc(g.id)}" ${state.pathGroups[i] === g.id ? 'selected' : ''}>${esc(g.name)}</option>`).join('');
-    return `<label>${esc(pk.label)} <select class="pathgroup" data-i="${i}"><option value="">Choose…</option>${opts}</select></label>`;
+    return `<label>${esc(tr(pk.label))} <select class="pathgroup" data-i="${i}"><option value="">${tr('Choose…')}</option>${opts}</select></label>`;
   }).join('') : '';
   const p = ev.path;
   let detail = '';
-  if (p && p.incomplete) detail = `<p class="hint">Choose ${def.picks.map((x) => x.label).join(' and ')} to check this path.</p>`;
+  if (p && p.incomplete) detail = `<p class="hint">${esc(tr('Choose {what} to check this path.', { what: def.picks.map((x) => tr(x.label)).join(tr(' and ')) }))}</p>`;
   else if (p) {
     detail = `<ul class="groups">${p.roles.map((r) => `<li class="group ${r.have + r.uni >= r.need ? 'done' : ''}">
-        <div class="row"><span>${esc(r.label)}</span><strong>${r.have}${r.uni ? ' + ' + r.uni + ' university' : ''} / ${r.need}</strong></div>${bar(r.have + r.uni, r.need)}
+        <div class="row"><span>${esc(r.label)}</span><strong>${r.have}${r.uni ? ' + ' + tr('{n} university', { n: r.uni }) : ''} / ${r.need}</strong></div>${bar(r.have + r.uni, r.need)}
         ${r.courses.length ? `<small>${r.courses.map((id) => esc(id)).join(', ')}</small>` : ''}</li>`).join('')}
-      ${p.uni.need ? `<li class="group ${p.uni.have >= p.uni.need ? 'done' : ''}"><div class="row"><span>University electives</span><strong>${Math.min(p.uni.have, p.uni.need)} / ${p.uni.need}</strong></div>${bar(p.uni.have, p.uni.need)}</li>` : ''}</ul>
-      <p class="result">${p.met ? 'This path is complete' : `This path needs ${p.left} more course(s)`}</p>
-      ${p.extra.length ? `<p class="hint">Completed but not counted in this path: ${p.extra.map((id) => esc(id)).join(', ')}. Change a course's role in the list below if one should count.</p>` : ''}`;
+      ${p.uni.need ? `<li class="group ${p.uni.have >= p.uni.need ? 'done' : ''}"><div class="row"><span>${tr('University electives')}</span><strong>${Math.min(p.uni.have, p.uni.need)} / ${p.uni.need}</strong></div>${bar(p.uni.have, p.uni.need)}</li>` : ''}</ul>
+      <p class="result">${p.met ? tr('This path is complete') : tr('This path needs {n} more course(s)', { n: p.left })}</p>
+      ${p.extra.length ? `<p class="hint">${tr('Completed but not counted in this path: {list}. Change a course\'s role in the list below if one should count.', { list: p.extra.map((id) => esc(id)).join(', ') })}</p>` : ''}`;
   }
   return `<div class="card ${p && p.met ? 'done' : ''}">
-    <h2>Study path</h2>
-    ${!state.path && ev.autoPath ? `<p class="hint">Best fit so far: <strong>${esc(ev.autoPath.def.label)}</strong>${ev.autoPath.sel.length ? ' (' + ev.autoPath.sel.map((id) => esc(groupById[id].name)).join(', ') + ')' : ''}${ev.autoPath.left ? `, ${ev.autoPath.left} more course(s) needed` : ', complete'}. Set a course's role in the list below, or choose a path here.</p>` : ''}
-    <label>Path <select id="path"><option value="">Not chosen (any path counts)</option>${defs.map((d) =>
-      `<option value="${esc(d.id)}" ${d.id === state.path ? 'selected' : ''}>${esc(d.label)}</option>`).join('')}</select></label>
+    <h2>${tr('Study path')}</h2>
+    ${!state.path && ev.autoPath ? `<p class="hint">${tr('Best fit so far:')} <strong>${esc(tr(ev.autoPath.def.label))}</strong>${ev.autoPath.sel.length ? ' (' + ev.autoPath.sel.map((id) => esc(groupById[id].name)).join(', ') + ')' : ''}${ev.autoPath.left ? tr(', {n} more course(s) needed', { n: ev.autoPath.left }) : tr(', complete')}. ${tr('Set a course\'s role in the list below, or choose a path here.')}</p>` : ''}
+    <label>${tr('Path')} <select id="path"><option value="">${tr('Not chosen (any path counts)')}</option>${defs.map((d) =>
+      `<option value="${esc(d.id)}" ${d.id === state.path ? 'selected' : ''}>${esc(tr(d.label))}</option>`).join('')}</select></label>
     ${picks}${detail}</div>`;
 }
 
@@ -44,9 +44,9 @@ function renderProgress() {
   const groupRows = ev.statuses.map((s) => {
     const cls = s.met ? (s.group.type === 'Major' ? 'major done' : 'minor done') : '';
     const warn = s.group.listMissing
-      ? '<small class="warn">No course list published for this minor</small>'
+      ? `<small class="warn">${tr('No course list published for this minor')}</small>`
       : s.mandatoryMissing.length
-        ? `<small class="warn">Needs ${s.mandatoryMissing.map((id) => esc(courseById[id].name)).join(', ')}</small>` : '';
+        ? `<small class="warn">${tr('Needs {list}', { list: s.mandatoryMissing.map((id) => esc(courseById[id].name)).join(', ') })}</small>` : '';
     return `<li class="group ${cls}">
       <div class="row"><span>${esc(groupLabel(s.group))}</span><strong>${s.n} / ${s.need}</strong></div>
       ${bar(s.n, s.need, s.group.type.toLowerCase())}${warn}</li>`;
@@ -54,39 +54,42 @@ function renderProgress() {
 
   $('#progress').innerHTML = `
     <div class="card ${ev.required.done === ev.required.total ? 'done' : ''}">
-      <h2>Core courses</h2>
-      <div class="row"><span>${esc(data.labels.core)}</span><strong>${ev.required.done} / ${ev.required.total}</strong></div>
+      <h2>${tr('Core courses')}</h2>
+      <div class="row"><span>${esc(L('core'))}</span><strong>${ev.required.done} / ${ev.required.total}</strong></div>
       ${bar(ev.required.done, ev.required.total, 'required')}
     </div>
 
     ${pathCard(ev)}
 
     <div class="card ${ev.electivesMet ? 'done' : ''}">
-      <h2>${esc(data.labels.electives)}</h2>
+      <h2>${esc(L('electives'))}</h2>
       <ul class="pathways">${ev.pathways.map((p) =>
-        `<li class="${p.met ? 'met' : ''}"><span>${p.met ? '✓' : '○'}</span> ${esc(p.label)}</li>`).join('')}</ul>
-      <p class="result">${ev.electivesMet ? 'Elective requirement met' : 'Elective requirement not met yet'}</p>
-      <p class="hint"><strong>${esc(data.labels.uni)}: ${state.uni}</strong>. Tick University elective 1 to 4 in the course list below, one for each elective course taken in another school.</p>
-      <p class="hint">${esc(data.labels.options)}: <strong>${ev.D}</strong></p>
+        `<li class="${p.met ? 'met' : ''}"><span>${p.met ? '✓' : '○'}</span> ${esc(tr(p.label))}</li>`).join('')}</ul>
+      <p class="result">${ev.electivesMet ? tr('Elective requirement met') : tr('Elective requirement not met yet')}</p>
+      <p class="hint"><strong>${esc(L('uni'))}: ${state.uni}</strong>. ${tr('Tick University elective 1 to 4 in the course list below, one for each elective course taken in another school.')}</p>
+      <p class="hint">${esc(L('options'))}: <strong>${ev.D}</strong></p>
       <ul class="groups">${groupRows}</ul>
     </div>`;
 
   // Credit points sit in the fixed bar beside the student name, so they stay visible while ticking.
-  const optionsName = { electives8: 'Major / minor / program options', cs: 'Major / minor / program options', streams: 'IT, stream & general options',
-    techoptions: data.groups.length ? 'Minor courses' : 'Technical options' }[data.ruleset] || 'Program options';
-  const count = (n) => `<em>${n} course${n === 1 ? '' : 's'}</em>`;     // completed courses of that type
+  const optionsName = tr({ electives8: 'Major / minor / program options', cs: 'Major / minor / program options', streams: 'IT, stream & general options',
+    techoptions: data.groups.length ? 'Minor courses' : 'Technical options' }[data.ruleset] || 'Program options');
+  const count = (n) => `<em>${tr(n === 1 ? '{n} course' : '{n} courses', { n })}</em>`;     // completed courses of that type
   const uniDone = ev.U;                                                 // placeholders ticked + courses counted as university electives
+  // the breakdown wraps onto more lines on a narrow screen; Total stays on the right
   $('#credits').innerHTML = `
-    <span class="credits-title">Credit points</span>
-    <span class="credit"><small>Core</small><strong>${ev.credits.required}</strong>${count(ev.required.done)}</span>
-    <span class="credit"><small>${esc(optionsName)}</small><strong>${ev.credits.programOptions}</strong>${count(ev.D)}</span>
-    <span class="credit"><small>University electives</small><strong>${ev.credits.university}</strong>${count(uniDone)}</span>
-    <span class="credit total"><small>Total</small><strong>${ev.credits.total} / ${PROGRAM_CREDITS}</strong>${count(ev.required.done + ev.D + uniDone)}</span>`;
+    <span class="credits-title">${tr('Credit points')}</span>
+    <span class="credit-items">
+      <span class="credit"><small>${tr('Core')}</small><strong>${ev.credits.required}</strong>${count(ev.required.done)}</span>
+      <span class="credit"><small>${esc(optionsName)}</small><strong>${ev.credits.programOptions}</strong>${count(ev.D)}</span>
+      <span class="credit"><small>${tr('University electives')}</small><strong>${ev.credits.university}</strong>${count(uniDone)}</span>
+    </span>
+    <span class="credit total"><small>${tr('Total')}</small><strong>${ev.credits.total} / ${PROGRAM_CREDITS}</strong>${count(ev.required.done + ev.D + uniDone)}</span>`;
 }
 
 // ---------- course list ----------
-const filterOptions = () => [['all', 'All courses'], ['todo', 'Not completed'], ['next', `Offered ${nextTerm} (not completed)`],
-  ['required', 'Core courses'], ...groupFilterPairs(), ...listFilterPairs()];
+const filterOptions = () => [['all', tr('All courses')], ['todo', tr('Not completed')], ['next', tr('Offered {term} (not completed)', { term: nextTerm })],
+  ['required', tr('Core courses')], ...groupFilterPairs(), ...listFilterPairs()];
 
 function matches(c, filter, q) {
   if (!textMatch(c, q)) return false;
@@ -101,10 +104,10 @@ function matches(c, filter, q) {
 }
 
 function offeredBadge(c) {
-  if (c.uni) return '<span class="chip muted">offered by other schools</span>';
-  if (!data.offerings[c.id]) return '<span class="chip muted">no schedule data</span>';
+  if (c.uni) return `<span class="chip muted">${tr('offered by other schools')}</span>`;
+  if (!data.offerings[c.id]) return `<span class="chip muted">${tr('no schedule data')}</span>`;
   return Logic.offeredIn(data, c.id, nextTerm)
-    ? `<span class="chip ok">offered ${nextTerm}</span>` : `<span class="chip muted">not ${nextTerm}</span>`;
+    ? `<span class="chip ok">${tr('offered {term}', { term: nextTerm })}</span>` : `<span class="chip muted">${tr('not {term}', { term: nextTerm })}</span>`;
 }
 
 // Role of a completed elective in the chosen path: automatic, or the student's own choice.
@@ -115,10 +118,10 @@ function roleSelect(c, evp, chosenOK) {
     ? [...evp.roles.filter((r, i, a) => a.findIndex((x) => x.role === r.role) === i && Logic.eligible(data, r.role).has(c.id)),
       ...(c.uni ? [] : [{ role: 'uni', label: Logic.roleLabel(data, 'uni') }])]     // any course may count as a university elective
     : Logic.rolesFor(data, c);                    // no path chosen yet: every role this course can play in the program
-  return `<select class="roleSel" aria-label="Role of ${esc(c.name)}">
-    <option value="">Auto: ${esc(auto ? Logic.roleLabel(data, auto) : 'not counted')}</option>
-    ${opts.map((r) => `<option value="${esc(r.role)}" ${own === r.role ? 'selected' : ''}>Counts as ${esc(r.label)}</option>`).join('')}
-    <option value="none" ${own === 'none' ? 'selected' : ''}>Do not count</option></select>`;
+  return `<select class="roleSel" aria-label="${esc(tr('Role of {name}', { name: c.name }))}">
+    <option value="">${esc(tr('Auto: {role}', { role: auto ? Logic.roleLabel(data, auto) : tr('not counted') }))}</option>
+    ${opts.map((r) => `<option value="${esc(r.role)}" ${own === r.role ? 'selected' : ''}>${esc(tr('Counts as {role}', { role: r.label }))}</option>`).join('')}
+    <option value="none" ${own === 'none' ? 'selected' : ''}>${tr('Do not count')}</option></select>`;
 }
 
 function renderList() {
@@ -132,23 +135,23 @@ function renderList() {
     const done = state.done.includes(c.id);
     const term = state.plan[c.id] || '';
     const check = Logic.planCheck(data, state, c.id, term);
-    const chips = (c.required ? '<span class="chip req">core</span>' : '') + groupChips(c);
+    const chips = (c.required ? `<span class="chip req">${tr('core')}</span>` : '') + groupChips(c);
     return `<div class="course ${done ? 'done' : ''}" data-id="${esc(c.id)}">
-      <input type="checkbox" class="tick" aria-label="Completed: ${esc(c.name)}" ${done ? 'checked' : ''}>
+      <input type="checkbox" class="tick" aria-label="${esc(tr('Completed: {name}', { name: c.name }))}" ${done ? 'checked' : ''}>
       <div class="info">
-        <div class="title"><strong>${esc(c.id)}</strong> ${esc(c.name)} <small>${c.credits} cp</small></div>
+        <div class="title"><strong>${esc(c.id)}</strong> ${esc(c.name)} <small>${tr('{n} cp', { n: c.credits })}</small></div>
         <div class="chips">${chips}${offeredBadge(c)}</div>
       </div>
       <div class="plan">
-        ${done && pathOn && !c.required ? roleSelect(c, evp, chosenOK) : `<select class="planSel" aria-label="Plan for: ${esc(c.name)}" ${done ? 'disabled' : ''}>
-          <option value="">Plan for…</option>
+        ${done && pathOn && !c.required ? roleSelect(c, evp, chosenOK) : `<select class="planSel" aria-label="${esc(tr('Plan for: {name}', { name: c.name }))}" ${done ? 'disabled' : ''}>
+          <option value="">${tr('Plan for…')}</option>
           ${CONFIG.planTerms.map((t) => `<option ${t === term ? 'selected' : ''}>${t}</option>`).join('')}
         </select>`}
-        <small class="check ${check === 'OK' ? 'ok' : check ? 'bad' : ''}">${esc(check)}</small>
+        <small class="check ${check === 'OK' ? 'ok' : check ? 'bad' : ''}">${esc(tr(check))}</small>
       </div>
     </div>`;
   });
-  $('#list').innerHTML = rows.join('') || '<p class="empty">No courses match.</p>';
+  $('#list').innerHTML = rows.join('') || `<p class="empty">${tr('No courses match.')}</p>`;
 }
 
 // ---------- semester plan summary ----------
@@ -160,10 +163,10 @@ function renderPlanSummary() {
     const problems = checks.filter(([, check]) => check !== 'OK').length;
     const names = checks.map(([id, check]) => {
       const ok = check === 'OK';
-      return `<li class="${ok ? '' : 'bad'}">${esc(id)} ${esc(courseById[id].name)}${ok ? '' : ' - ' + esc(check)}</li>`;
+      return `<li class="${ok ? '' : 'bad'}">${esc(id)} ${esc(courseById[id].name)}${ok ? '' : ' - ' + esc(tr(check))}</li>`;
     }).join('');
     return `<div class="term"><h3>${term}</h3>
-      <p>${ids.length} course(s), ${credits} credit points${problems ? `, <span class="bad">${problems} problem(s)</span>` : ''}</p>
+      <p>${tr('{n} course(s), {cp} credit points', { n: ids.length, cp: credits })}${problems ? `, <span class="bad">${tr('{n} problem(s)', { n: problems })}</span>` : ''}</p>
       <ul>${names}</ul></div>`;
   });
   $('#plan-summary').innerHTML = rows.join('');
@@ -172,10 +175,10 @@ function renderPlanSummary() {
 // Completed courses: hidden on screen, shown only in the printed/PDF report.
 function renderReport() {
   const list = data.courses.filter((c) => state.done.includes(c.id));
-  $('#report-completed').innerHTML = `<h2>Completed courses (${list.length})</h2>` +
-    (list.length ? `<ul>${list.map((c) => `<li>${esc(c.id)} ${esc(c.name)} - ${c.credits} cp</li>`).join('')}</ul>`
-      : '<p>None yet.</p>');
-  $('#report-date').textContent = 'Report date: ' + new Date().toLocaleDateString();
+  $('#report-completed').innerHTML = `<h2>${tr('Completed courses ({n})', { n: list.length })}</h2>` +
+    (list.length ? `<ul>${list.map((c) => `<li>${esc(c.id)} ${esc(c.name)} - ${tr('{n} cp', { n: c.credits })}</li>`).join('')}</ul>`
+      : `<p>${tr('None yet.')}</p>`);
+  $('#report-date').textContent = tr('Report date: {date}', { date: new Date().toLocaleDateString(I18N.locale) });
 }
 
 function renderAll() { renderProgress(); renderList(); renderPlanSummary(); renderReport(); }
@@ -254,7 +257,7 @@ $('#import').addEventListener('change', (e) => {
   const reader = new FileReader();
   reader.onload = () => {
     try { state = clean(JSON.parse(reader.result)); $('#name').value = state.name; save(); renderAll(); }
-    catch (err) { alert('That file is not a valid progress file.'); }
+    catch (err) { alert(tr('That file is not a valid progress file.')); }
   };
   reader.readAsText(file);
   e.target.value = '';
@@ -269,7 +272,7 @@ $('#reset').addEventListener('click', () => {
 // Side panes stick just below the fixed student bar, whose height changes when it wraps.
 new ResizeObserver(() => document.documentElement.style.setProperty('--bar-h', $('#student').offsetHeight + 'px'))
   .observe($('#student'));
-$('#program').textContent = data.program;
+$('#program').textContent = tr(data.program);
 $('#name').value = state.name;
 $('#filter').innerHTML = optionsHtml(filterOptions());
 renderAll();

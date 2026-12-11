@@ -22,14 +22,14 @@ document.querySelector('#programs').innerHTML = Object.values(PROGRAMS).map((p) 
   const isCurrent = p.code === current;
   return `<article class="card program ${isCurrent ? 'current' : ''}">
     <h3>${esc(p.code)}</h3>
-    <p><strong>${esc(p.title.replace(/ \(.*\)$/, ''))}</strong></p>
-    <p class="hint">${esc(p.summary || '')}</p>
-    <p class="hint">${core} core courses, ${p.courses.length} courses in total, ${p.programCredits} credit points.</p>
-    ${done ? `<p class="hint"><strong>${done}</strong> course(s) ticked so far.</p>` : ''}
-    <button class="choose" data-code="${esc(p.code)}">${done || isCurrent ? 'Continue with this program' : 'Choose this program'}</button>
-    ${others(p).length ? `<details class="copy"><summary>Copy my progress from another program</summary>
-      <select aria-label="Copy progress from">${others(p).map((q) => `<option value="${esc(q.code)}">${esc(q.code)} (${saved(q)} ticked)</option>`).join('')}</select>
-      <button class="copy-btn" data-to="${esc(p.code)}">Copy courses</button></details>` : ''}
+    <p><strong>${esc(tr(p.title.replace(/ \(.*\)$/, '')))}</strong></p>
+    <p class="hint">${esc(tr(p.summary || ''))}</p>
+    <p class="hint">${tr('{core} core courses, {n} courses in total, {cp} credit points.', { core, n: p.courses.length, cp: p.programCredits })}</p>
+    ${done ? `<p class="hint">${tr('{n} course(s) ticked so far.', { n: `<strong>${done}</strong>` })}</p>` : ''}
+    <button class="choose" data-code="${esc(p.code)}">${done || isCurrent ? tr('Continue with this program') : tr('Choose this program')}</button>
+    ${others(p).length ? `<details class="copy"><summary>${tr('Copy my progress from another program')}</summary>
+      <select aria-label="${tr('Copy progress from')}">${others(p).map((q) => `<option value="${esc(q.code)}">${esc(q.code)} (${tr('{n} ticked', { n: saved(q) })})</option>`).join('')}</select>
+      <button class="copy-btn" data-to="${esc(p.code)}">${tr('Copy courses')}</button></details>` : ''}
   </article>`;
 }).join('');
 
@@ -47,7 +47,7 @@ function copyProgress(fromCode, toCode) {
   const from = PROGRAMS[fromCode], to = PROGRAMS[toCode];
   let src;
   try { src = JSON.parse(localStorage.getItem(storageKey(from))); } catch (e) { src = null; }
-  if (!src || !Array.isArray(src.done)) return alert('Nothing to copy from ' + fromCode + '.');
+  if (!src || !Array.isArray(src.done)) return alert(tr('Nothing to copy from {code}.', { code: fromCode }));
   const toIds = new Set(to.courses.map((c) => c.id));
   const nameOf = (id) => (from.courses.find((c) => c.id === id) || { name: '' }).name;
   const rows = (window.EQUIVALENCES || []).filter((r) => r.from_program === fromCode && r.to_program === toCode);
@@ -63,10 +63,10 @@ function copyProgress(fromCode, toCode) {
   const merged = { ...(cur || {}), done: [...new Set([...((cur && cur.done) || []), ...gain])],
     uni: 0,                                        // recomputed from the ticked University elective courses
     name: (cur && cur.name) || src.name || '' };
-  const msg = `Copy ${gain.size} course(s) from ${fromCode} to ${toCode}?` +
-    (lost.length ? `\n\nNo matching course in ${toCode} for:\n` + lost.map((id) => `${id} ${nameOf(id)}`).join('\n') : '');
+  const msg = tr('Copy {n} course(s) from {from} to {to}?', { n: gain.size, from: fromCode, to: toCode }) +
+    (lost.length ? '\n\n' + tr('No matching course in {to} for:', { to: toCode }) + '\n' + lost.map((id) => `${id} ${nameOf(id)}`).join('\n') : '');
   if (!confirm(msg)) return;
-  try { localStorage.setItem(storageKey(to), JSON.stringify(merged)); } catch (e) { return alert('Could not save in this browser.'); }
+  try { localStorage.setItem(storageKey(to), JSON.stringify(merged)); } catch (e) { return alert(tr('Could not save in this browser.')); }
   location.reload();
 }
 document.querySelector('#programs').addEventListener('click', (e) => {
@@ -82,14 +82,14 @@ try { asked = sessionStorage.getItem(SESSION_KEY) === '1'; } catch (e) { asked =
 const welcome = document.querySelector('#welcome');
 if (withData.length && !asked && welcome && typeof welcome.showModal === 'function') {
   document.querySelector('#welcome-list').innerHTML = withData.map((p) => {
-    const when = savedAt(p) ? ', last saved ' + new Date(savedAt(p)).toLocaleString() : '';
+    const when = savedAt(p) ? tr(', last saved {when}', { when: new Date(savedAt(p)).toLocaleString(I18N.locale) }) : '';
     const who = savedName(p) ? esc(savedName(p)) + ': ' : '';
-    return `<li>${who}<strong>${esc(p.code)}</strong>, ${saved(p)} course(s) ticked${when}</li>`;
+    return `<li>${who}<strong>${esc(p.code)}</strong>, ${tr('{n} course(s) ticked', { n: saved(p) })}${when}</li>`;
   }).join('');
   welcome.showModal();
   document.querySelector('#welcome-continue').addEventListener('click', () => { startSession(); welcome.close(); });
   document.querySelector('#welcome-fresh').addEventListener('click', () => {
-    if (!confirm('Erase all saved progress in this browser and start fresh?')) return;
+    if (!confirm(tr('Erase all saved progress in this browser and start fresh?'))) return;
     try {
       Object.values(PROGRAMS).forEach((p) => { localStorage.removeItem(storageKey(p)); localStorage.removeItem(storageKey(p) + '.at'); });
       localStorage.removeItem(PROGRAM_KEY); localStorage.removeItem('course-planner.pool-folded');

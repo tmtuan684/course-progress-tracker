@@ -14,6 +14,9 @@ const CONFIG = {
 };
 
 const Logic = (() => {
+  // Wording shown to students goes through i18n.js when it is loaded (in Node it stays English).
+  const tr = (typeof window !== 'undefined' && window.tr) || ((s, p) => (p ? String(s).replace(/\{(\w+)\}/g, (m, k) => (k in p ? p[k] : m)) : String(s)));
+  const more = (n) => (n ? tr(' ({n} more needed)', { n }) : '');
   const lookups = new WeakMap();                        // data -> { id: course }, built once per data object
   function byId(data) {
     if (!lookups.has(data)) lookups.set(data, Object.fromEntries(data.courses.map((c) => [c.id, c])));
@@ -101,10 +104,9 @@ const Logic = (() => {
     const bestA = routeA.reduce((a, b) => (b.left < a.left ? b : a), routeA[0]);
     const slotsB = fill([[IT, 7], [GEN, 2]]);
     const leftB = total(slotsB) - maxMatch(slotsB, ids) + uniNeed;
-    const note = (left) => (left ? ` (${left} more needed)` : '');
     const pathways = [
-      { id: 1, label: `Minor stream route: 3 IT options + 4 stream courses + 2 general options + 2 university electives${bestA.left ? ` - closest: ${bestA.s.group.name}${note(bestA.left)}` : ` - ${bestA.s.group.name}`}`, met: bestA.left === 0 },
-      { id: 2, label: `IT route: 7 IT / Advanced IT options + 2 general options + 2 university electives${note(leftB)}`, met: leftB === 0 },
+      { id: 1, label: tr('Minor stream route: 3 IT options + 4 stream courses + 2 general options + 2 university electives') + (bestA.left ? ` - ${tr('closest:')} ${bestA.s.group.name}${more(bestA.left)}` : ` - ${bestA.s.group.name}`), met: bestA.left === 0 },
+      { id: 2, label: tr('IT route: 7 IT / Advanced IT options + 2 general options + 2 university electives') + more(leftB), met: leftB === 0 },
     ];
     const required = data.courses.filter((c) => c.required);
     const requiredDone = required.filter((c) => done.has(c.id));
@@ -123,7 +125,7 @@ const Logic = (() => {
     const tech = data.courses.filter((c) => isOption(c) && done.has(c.id));
     const elective = electiveDone(data, done);
     const statuses = data.groups.map((g) => groupStatus(g, elective, done));
-    const name = data.optionName || 'technical options';
+    const name = tr(data.optionName || 'technical options');
     const U = uniCount(data, state, done);
     const techLeft = Math.max(0, 4 - tech.length), uniLeft = Math.max(0, 2 - U);
     const required = data.courses.filter((c) => c.required);
@@ -131,7 +133,7 @@ const Logic = (() => {
     const sum = (list) => list.reduce((t, c) => t + c.credits, 0);
     const credits = { required: sum(requiredDone), programOptions: sum(tech.slice(0, 4)), university: Math.min(U, 2) * CONFIG.uniCredits };
     credits.total = credits.required + credits.programOptions + credits.university;
-    const pathways = [{ id: 1, label: `4 ${name} (${Math.min(4, tech.length)} / 4) + 2 university electives (${Math.min(2, U)} / 2)`,
+    const pathways = [{ id: 1, label: tr('4 {name} ({a} / 4) + 2 university electives ({b} / 2)', { name, a: Math.min(4, tech.length), b: Math.min(2, U) }),
       met: !techLeft && !uniLeft }];
     return { statuses, D: Math.min(4, tech.length), U, pathways, electivesMet: pathways[0].met,
       required: { done: requiredDone.length, total: required.length }, credits };
@@ -148,8 +150,8 @@ const Logic = (() => {
     const U = uniCount(data, state, done);
     const pathways = pathDefs(data).map((def) => {
       const r = bestPath(data, state, done, [def]);
-      const groups = r && r.sel.length ? ` - ${r.left ? 'closest: ' : ''}${r.sel.map((id) => data.groups.find((g) => g.id === id).name).join(' + ')}` : '';
-      return { id: def.id, label: def.label + groups + (r && r.left ? ` (${r.left} more needed)` : ''), met: !!(r && r.met) };
+      const groups = r && r.sel.length ? ` - ${r.left ? tr('closest:') + ' ' : ''}${r.sel.map((id) => data.groups.find((g) => g.id === id).name).join(' + ')}` : '';
+      return { id: def.id, label: tr(def.label) + groups + more(r && r.left), met: !!(r && r.met) };
     });
     const required = data.courses.filter((c) => c.required);
     const requiredDone = required.filter((c) => done.has(c.id));
@@ -254,9 +256,9 @@ const Logic = (() => {
   }
   function roleLabel(data, role) {
     const g = data.groups.find((x) => x.id === role);
-    if (g) return `${g.type}: ${g.name}`;
-    if (role === 'option') return { electives8: 'Program option', cs: 'CS option' }[data.ruleset] || 'Minor course (any minor)';
-    return ROLE_NAMES[role] || role;
+    if (g) return `${tr(g.type)}: ${g.name}`;
+    if (role === 'option') return tr({ electives8: 'Program option', cs: 'CS option' }[data.ruleset] || 'Minor course (any minor)');
+    return ROLE_NAMES[role] ? tr(ROLE_NAMES[role]) : role;
   }
   // 'option' courses: any course in a major/minor (BP094: only the Computer Science majors and minors).
   const isOptionCourse = (data, c) => (data.ruleset === 'cs'
@@ -353,12 +355,12 @@ const Logic = (() => {
       ev.autoPath = bestPath(data, state, expandDone(data, state.done));
       if (ev.autoPath && Object.keys(state.roles || {}).length) {
         const a = ev.autoPath;
-        ev.pathways = [{ id: a.def.id, label: a.def.label + (a.left ? ` (${a.left} more needed)` : ''), met: a.met }];
+        ev.pathways = [{ id: a.def.id, label: tr(a.def.label) + more(a.left), met: a.met }];
         ev.electivesMet = a.met;
       }
     }
     if (res && !res.incomplete) {
-      ev.pathways = [{ id: res.def.id, label: res.def.label + (res.left ? ` (${res.left} more needed)` : ''), met: res.met }];
+      ev.pathways = [{ id: res.def.id, label: tr(res.def.label) + more(res.left), met: res.met }];
       ev.electivesMet = res.met;
     }
     return ev;

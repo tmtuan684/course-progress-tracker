@@ -2,7 +2,7 @@
 // The order (semester 1 to 8) is fixed in data.js. Starting term, breaks, major/minor choices and
 // hand-picked courses are saved with the student's progress in the same localStorage entry (see ui.js).
 if (!Array.isArray(data.sequence)) {
-  document.querySelector('#sequence').innerHTML = '<p class="card warn">This page needs the course sequence in data.js. Replace data.js with the latest version, or regenerate it with tools/make_data.py.</p>';
+  document.querySelector('#sequence').innerHTML = `<p class="card warn">${tr('This page needs the course sequence in data.js. Replace data.js with the latest version, or regenerate it with tools/make_data.py.')}</p>`;
   throw new Error('data.js has no sequence');
 }
 const SLOTS = SLOT_COUNT;
@@ -38,9 +38,9 @@ function startOptions() {
 
 function offeringLine(id, term) {
   const o = Logic.offering(data, id, term);
-  if (o === 'unscheduled') return '<small class="muted">No schedule yet for ' + esc(term) + '</small>';
+  if (o === 'unscheduled') return `<small class="muted">${tr('No schedule yet for {term}', { term: esc(term) })}</small>`;
   const ok = o === 'yes';
-  return `<small class="${ok ? 'ok' : 'muted'}">${ok ? 'offered ' : 'not offered '}${esc(term)}</small>`;
+  return `<small class="${ok ? 'ok' : 'muted'}">${tr(ok ? 'offered {term}' : 'not offered {term}', { term: esc(term) })}</small>`;
 }
 
 // Inside of a course card: kind badge, code, name, credits (+ note) and whether it runs that term.
@@ -48,13 +48,13 @@ function cardBody(c, kind, label, note, term, extra = '') {
   const done = state.done.includes(c.id);
   return `<span class="kind ${kind}">${esc(label)}</span>${extra}
     <strong>${esc(c.id)}</strong><span>${esc(c.name)}</span>
-    <small>${c.credits} cp${note}${done ? ' - completed' : ''}</small>
+    <small>${tr('{n} cp', { n: c.credits })}${note}${done ? ' - ' + tr('completed') : ''}</small>
     ${done ? '' : offeringLine(c.id, term)}`;
 }
 
 function courseCard(id, term) {
   const c = courseById[id];
-  return `<div class="seq-card core ${state.done.includes(id) ? 'done' : ''}">${cardBody(c, 'core', c.category || 'Core', '', term)}</div>`;
+  return `<div class="seq-card core ${state.done.includes(id) ? 'done' : ''}">${cardBody(c, 'core', tr(c.category || 'Core'), '', term)}</div>`;
 }
 
 // ---------- suggestions from the chosen major / minors ----------
@@ -67,9 +67,9 @@ function suggestions() {
       .filter((id) => courseById[id] && !courseById[id].required && !used.has(id));
     const take = pool.slice(0, g.need);
     take.forEach((id) => { used.add(id); list.push({ id, group: g }); });
-    if (g.listMissing) notes.push(`${g.name} has no published course list.`);
-    else if (take.length < g.need) notes.push(`${g.name} offers only ${take.length} course(s) that are not already core courses, so ${g.need - take.length} more box(es) stay open.`);
-    else if (g.members.length > take.length) notes.push(`${g.name} lists ${g.members.length} courses; ${g.need} are suggested. Swap any of them using the course picker.`);
+    if (g.listMissing) notes.push(tr('{g} has no published course list.', { g: g.name }));
+    else if (take.length < g.need) notes.push(tr('{g} offers only {n} course(s) that are not already core courses, so {m} more box(es) stay open.', { g: g.name, n: take.length, m: g.need - take.length }));
+    else if (g.members.length > take.length) notes.push(tr('{g} lists {n} courses; {m} are suggested. Swap any of them using the course picker.', { g: g.name, n: g.members.length, m: g.need }));
   }
   return { list, notes };
 }
@@ -102,24 +102,24 @@ function resolveSlots() {
 }
 
 function slotCard(info, i, term) {
-  const x = `<button class="x" data-clear="${i}" title="Remove from this box" aria-label="Remove">×</button>`;
+  const x = `<button class="x" data-clear="${i}" title="${tr('Remove from this box')}" aria-label="${tr('Remove')}">×</button>`;
   const cls = `data-slot="${i}"`;
   if (info.kind === 'course') {
     const c = courseById[info.id], done = state.done.includes(info.id);
     const kind = info.group ? info.group.type : (c.groups.length ? 'Option' : 'Elective');
-    const why = info.group ? `suggested for ${info.group.type.toLowerCase()}: ${esc(info.group.name)}`
-      : info.manual ? 'chosen by you' : 'completed course';
+    const why = info.group ? tr('suggested for {type}: {g}', { type: tr(info.group.type).toLowerCase(), g: esc(info.group.name) })
+      : info.manual ? tr('chosen by you') : tr('completed course');
     return `<div class="seq-card suggest ${kind.toLowerCase()} ${done ? 'done' : ''} ${active === i ? 'active' : ''}" ${cls}>
-      ${cardBody(c, kind.toLowerCase(), kind, ' - ' + why, term, x)}</div>`;
+      ${cardBody(c, kind.toLowerCase(), tr(kind), ' - ' + why, term, x)}</div>`;
   }
   if (info.kind === 'uni') {
     return `<div class="seq-card suggest option ${info.done ? 'done' : ''} ${active === i ? 'active' : ''}" ${cls}>
-      <span class="kind option">University elective</span>${info.auto ? '' : x}
-      <strong>Any RMIT course</strong><span>Elective from another program</span>
-      <small>${info.done ? 'completed' : 'chosen by you'}</small></div>`;
+      <span class="kind option">${tr('University elective')}</span>${info.auto ? '' : x}
+      <strong>${tr('Any RMIT course')}</strong><span>${tr('Elective from another program')}</span>
+      <small>${info.done ? tr('completed') : tr('chosen by you')}</small></div>`;
   }
-  return `<div class="seq-card slot ${active === i ? 'active' : ''}" ${cls}><strong>${esc(slotMeta[i].label || 'Combination course')}</strong>
-    <span>Drag a course here, or click this box and press Add on a course</span><small>${active === i ? 'selected' : 'open'}</small></div>`;
+  return `<div class="seq-card slot ${active === i ? 'active' : ''}" ${cls}><strong>${esc(tr(slotMeta[i].label || 'Combination course'))}</strong>
+    <span>${tr('Drag a course here, or click this box and press Add on a course')}</span><small>${active === i ? tr('selected') : tr('open')}</small></div>`;
 }
 
 // ---------- render ----------
@@ -136,31 +136,31 @@ function render() {
       const term = Logic.termFor(start, s.sem, breaks);
       const hasBreak = breaks.includes(s.sem);
       const breakBtn = s.sem < 2 ? '' :
-        `<button class="linkbtn" data-break="${s.sem}">${hasBreak ? 'Remove break before' : 'Add a break before'}</button>`;
+        `<button class="linkbtn" data-break="${s.sem}">${hasBreak ? tr('Remove break before') : tr('Add a break before')}</button>`;
       const open = Array.from({ length: s.open }, () => {
         const i = slotIdx++;
         if (res.slots[i].id) placedSem[res.slots[i].id] = s.sem;
         return slotCard(res.slots[i], i, term);
       }).join('');
-      return `<div class="seq-sem"><div><h3>Semester ${s.sem}</h3><div class="term-name">${esc(term)}</div>${breakBtn}
-        ${hasBreak ? '<small class="warn">one term break before this</small>' : ''}</div>
+      return `<div class="seq-sem"><div><h3>${tr('Semester {n}', { n: s.sem })}</h3><div class="term-name">${esc(term)}</div>${breakBtn}
+        ${hasBreak ? `<small class="warn">${tr('one term break before this')}</small>` : ''}</div>
         <div class="seq-cards">${s.courses.map((id) => courseCard(id, term)).join('')}${open}</div></div>`;
     }).join('');
-    return `<section class="seq-year card"><h2>Year ${y}</h2>${sems}</section>`;
+    return `<section class="seq-year card"><h2>${tr('Year {n}', { n: y })}</h2>${sems}</section>`;
   }).join('');
 
   const filled = res.slots.filter((o) => o.kind !== 'open').length;
   const last = Logic.termFor(start, SEMESTERS, breaks);
-  $('#summary').textContent = `${ev.required.done} of ${ev.required.total} core courses completed; ` +
-    `${filled} of ${SLOTS} boxes filled. Planned finish: ${last}.`;
+  $('#summary').textContent = tr('{a} of {b} core courses completed; {c} of {d} boxes filled. Planned finish: {e}.',
+    { a: ev.required.done, b: ev.required.total, c: filled, d: SLOTS, e: last });
   $('#pick-note').textContent = res.notes.join(' ') || (res.hasSug
-    ? 'Suggested courses follow the group\'s own listing order, mandatory ones first. Prerequisites are not checked.'
-    : 'Pick a major or minors to get suggestions, or fill the boxes yourself from the course picker.');
+    ? tr('Suggested courses follow the group\'s own listing order, mandatory ones first. Prerequisites are not checked.')
+    : tr('Pick a major or minors to get suggestions, or fill the boxes yourself from the course picker.'));
   renderPool(placedSem);
 }
 
 // ---------- course picker ----------
-const poolFilterOptions = () => optionsHtml([['all', 'All elective courses'], ...(NOGROUPS ? [] : [['chosen', STREAMS ? 'My minor stream' : 'My major / minors']]),
+const poolFilterOptions = () => optionsHtml([['all', tr('All elective courses')], ...(NOGROUPS ? [] : [['chosen', tr(STREAMS ? 'My minor stream' : 'My major / minors')]]),
   ...groupFilterPairs(), ...listFilterPairs()]);
 
 function renderPool(placedSem) {
@@ -185,14 +185,14 @@ function renderPool(placedSem) {
     const where = placedSem[c.id];
     const chips = groupChips(c);
     return `<div class="pool-item ${where ? 'placed' : ''} ${picked.has(c.id) ? 'selected' : ''}" draggable="true" data-id="${esc(c.id)}">
-      <div><strong>${esc(c.id)}</strong> ${esc(c.name)} <small>${c.credits} cp</small>
-        <div class="chips">${chips}${where ? `<span class="chip ok">in semester ${where}</span>` : ''}${state.done.includes(c.id) ? '<span class="chip req">completed</span>' : ''}</div></div>
-      <button class="add" data-add="${esc(c.id)}">${where ? 'Move' : 'Add'}</button></div>`;
+      <div><strong>${esc(c.id)}</strong> ${esc(c.name)} <small>${tr('{n} cp', { n: c.credits })}</small>
+        <div class="chips">${chips}${where ? `<span class="chip ok">${tr('in semester {n}', { n: where })}</span>` : ''}${state.done.includes(c.id) ? `<span class="chip req">${tr('completed')}</span>` : ''}</div></div>
+      <button class="add" data-add="${esc(c.id)}">${where ? tr('Move') : tr('Add')}</button></div>`;
   }).join('');
-  $('#pool-list').innerHTML = (showUni ? uniRow : '') + (rows || '<p class="empty">No courses match.</p>');
+  $('#pool-list').innerHTML = (showUni ? uniRow : '') + (rows || `<p class="empty">${tr('No courses match.')}</p>`);
   $('#pool-selection').innerHTML = picked.size
-    ? `<strong>${picked.size} selected</strong> <button class="add" id="add-selected">Add to boxes</button> <button class="linkbtn" id="clear-selected">Clear</button>`
-    : '<span class="muted">Click a course to select it. Shift+click selects a range.</span>';
+    ? `<strong>${tr('{n} selected', { n: picked.size })}</strong> <button class="add" id="add-selected">${tr('Add to boxes')}</button> <button class="linkbtn" id="clear-selected">${tr('Clear')}</button>`
+    : `<span class="muted">${tr('Click a course to select it. Shift+click selects a range.')}</span>`;
 }
 
 // ---------- placing courses ----------
@@ -205,7 +205,7 @@ function placeMany(ids, idx) {
   const targets = idx >= 0
     ? ids.map((_, k) => idx + k).filter((n) => n < SLOTS)
     : lastResolved.map((o, n) => (o.kind === 'open' ? n : -1)).filter((n) => n >= 0).slice(0, ids.length);
-  if (!targets.length) { $('#pick-note').textContent = 'All combination boxes are full. Remove one with the × button, or drop the course onto a box to replace it.'; return; }
+  if (!targets.length) { $('#pick-note').textContent = tr('All combination boxes are full. Remove one with the × button, or drop the course onto a box to replace it.'); return; }
   const used = ids.slice(0, targets.length);
   used.forEach((id) => {
     if (id === 'UNI') return;
@@ -215,18 +215,18 @@ function placeMany(ids, idx) {
   used.forEach((id, k) => { slots[targets[k]] = id; });
   active = -1; picked.clear(); anchor = null;
   updateSaved({ slots }); render();
-  if (used.length < ids.length) $('#pick-note').textContent = `${ids.length - used.length} selected course(s) did not fit in the remaining boxes.`;
+  if (used.length < ids.length) $('#pick-note').textContent = tr('{n} selected course(s) did not fit in the remaining boxes.', { n: ids.length - used.length });
 }
 const place = (id, idx) => placeMany([id], idx);
 
 // ---------- controls ----------
-const groupOpts = (type, current, none) => `<option value="">${none}</option>` +
+const groupOpts = (type, current, none) => `<option value="">${esc(tr(none))}</option>` +
   data.groups.filter((g) => g.type === type).map((g) => `<option value="${esc(g.id)}" ${g.id === current ? 'selected' : ''}>${esc(g.name)}</option>`).join('');
 function drawChoices() {
   if (NOGROUPS) { ['#major', '#minor1', '#minor2'].forEach((id) => { $(id).closest('label').style.display = 'none'; }); return; }
   if (STREAMS) {                                                  // one choice only: the minor stream
     $('#major').closest('label').style.display = $('#minor2').closest('label').style.display = 'none';
-    $('#minor1').closest('label').firstChild.textContent = (data.labels.group || 'Minor stream') + ' ';
+    $('#minor1').closest('label').firstChild.textContent = tr(data.labels.group || 'Minor stream') + ' ';
     $('#minor1').innerHTML = groupOpts('Minor', minors[0], data.labels.noGroup || 'No stream (IT route)');
     return;
   }
@@ -234,7 +234,7 @@ function drawChoices() {
   $('#minor1').innerHTML = groupOpts('Minor', minors[0], 'No minor');
   $('#minor2').innerHTML = groupOpts('Minor', minors[1], 'No second minor');
   $('#minor1').disabled = $('#minor2').disabled = !!major;      // a major already fills all 8 boxes
-  $('#minor1').title = $('#minor2').title = major ? 'Choose "No major" to pick minors' : '';
+  $('#minor1').title = $('#minor2').title = major ? tr('Choose "No major" to pick minors') : '';
 }
 function choose() {
   major = STREAMS ? '' : $('#major').value;
@@ -244,11 +244,13 @@ function choose() {
   updateSaved({ major, minors, slots }); drawChoices(); render();
 }
 
-$('#program').textContent = data.program;
-$('.legend').innerHTML = `<span class="sw core"></span>${esc(data.labels.core)} ` +
-  (NOGROUPS ? '' : (STREAMS ? '' : '<span class="sw major"></span>Major course ') + '<span class="sw minor"></span>' + (STREAMS ? 'Stream course ' : 'Minor course ')) +
-  '<span class="sw slot"></span>Open slot <span class="sw done"></span>Completed';
-if (data.sequenceNote) $('#seq-note').textContent = data.sequenceNote;
+$('#program').textContent = tr(data.program);
+// each swatch and its label stay together when the legend wraps on a narrow screen
+const legendItem = (cls, label) => `<span class="lg"><span class="sw ${cls}"></span>${esc(label)}</span>`;
+$('.legend').innerHTML = legendItem('core', L('core')) +
+  (NOGROUPS ? '' : (STREAMS ? '' : legendItem('major', tr('Major course'))) + legendItem('minor', tr(STREAMS ? 'Stream course' : 'Minor course'))) +
+  legendItem('slot', tr('Open slot')) + legendItem('done', tr('Completed'));
+if (data.sequenceNote) $('#seq-note').textContent = tr(data.sequenceNote);
 $('#start').innerHTML = startOptions().map((t) => `<option ${t === start ? 'selected' : ''}>${esc(t)}</option>`).join('');
 $('#pool-filter').innerHTML = poolFilterOptions();
 drawChoices();
@@ -333,7 +335,7 @@ function setFolded(v) {
   document.querySelector('.seq-layout').classList.toggle('folded', v);
   const b = $('#pool-toggle');
   b.setAttribute('aria-expanded', String(!v));
-  b.textContent = v ? '◀ Pick courses' : 'Fold ▶';
+  b.textContent = v ? '◀ ' + tr('Pick courses') : tr('Fold') + ' ▶';
   if (v && active >= 0) { active = -1; render(); }
 }
 // restart everything: ticks, plans, name, starting term, breaks, major/minors and hand-picked boxes

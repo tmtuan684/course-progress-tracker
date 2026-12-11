@@ -18,6 +18,8 @@ const programCode = (() => { try { return localStorage.getItem(PROGRAM_KEY); } c
 const data = PROGRAMS[programCode];
 if (!data) { location.replace('programs.html'); throw new Error('No program chosen yet'); }
 data.labels = data.labels || { core: 'Core', electives: 'Electives', options: 'Options completed', uni: 'University electives completed' };
+// program wording shown on the pages (course and group names stay in English)
+const L = (k) => tr(data.labels[k]);
 const SEMESTERS = Array.isArray(data.sequence) ? data.sequence.length : CONFIG.semesters;
 const SLOT_COUNT = Array.isArray(data.sequence) ? data.sequence.reduce((n, s) => n + s.open, 0) : CONFIG.slots;
 const PROGRAM_CREDITS = data.programCredits || CONFIG.programCredits;
@@ -33,11 +35,12 @@ const groupById = Object.fromEntries(data.groups.map((g) => [g.id, g]));
 // ---------- small helpers ----------
 const $ = (sel) => document.querySelector(sel);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const groupLabel = (g) => `${g.type}: ${g.name}`;
+const groupLabel = (g) => `${tr(g.type)}: ${g.name}`;
 const optionsHtml = (pairs) => pairs.map(([v, l]) => `<option value="${esc(v)}">${esc(l)}</option>`).join('');
 
 // ---------- course chips and filters ----------
-const LIST_NAMES = { it: 'IT / Advanced IT option', general: 'General option', tech: 'Technical option', progopt: 'Program option (Year Two)', uni: 'University elective' };
+const LIST_NAMES = Object.fromEntries(Object.entries({ it: 'IT / Advanced IT option', general: 'General option', tech: 'Technical option',
+  progopt: 'Program option (Year Two)', uni: 'University elective' }).map(([k, v]) => [k, tr(v)]));
 const groupChips = (c, sep = '') => [
   ...c.groups.map((id) => `<span class="chip ${groupById[id].type.toLowerCase()}">${esc(groupLabel(groupById[id]))}</span>`),
   ...(c.lists || []).map((l) => `<span class="chip option">${esc(LIST_NAMES[l] || l)}</span>`)].join(sep);
@@ -104,7 +107,7 @@ function saveState(state) {
 }
 // Ask, then clear everything this site saved. Returns false if the student cancels.
 function restartPlanner() {
-  if (!confirm('Restart the study plan? This clears your ticked courses, plans, name, starting term, breaks, major/minors and chosen courses.')) return false;
+  if (!confirm(tr('Restart the study plan? This clears your ticked courses, plans, name, starting term, breaks, major/minors and chosen courses.'))) return false;
   try { localStorage.removeItem(STORAGE_KEY); localStorage.removeItem(STORAGE_KEY + '.at'); localStorage.removeItem(FOLD_KEY); } catch (e) { /* nothing to clear */ }
   return true;
 }
