@@ -1,10 +1,10 @@
 // logic.js - the degree rules, as pure functions (no DOM here, so it is easy to test).
 //
-// state = { done: ["COSC3104", ...], uni: 0, plan: { "COSC2174": "2026-3", ... } }
+// state = { done: ["COSC3104", ...], uni: 0, plan: { "COSC2174": "2027-1", ... } }
 // data  = one program from window.PROGRAMS (built by tools/build_data.py from the CSV tables in data/)
 
 const CONFIG = {
-  planTerms: ['2026-3', '2027-1', '2027-2', '2027-3'], // terms a student can plan into
+  planTerms: ['2027-1', '2027-2', '2027-3', '2028-1'], // terms a student can plan into; the first is the "next term" on My progress
   termsPerYear: 3,                                      // RMIT runs three terms a year
   semesters: 8,                                         // semesters in the program plan guide
   slots: 8,                                             // open "Combination course" boxes in the sequence
@@ -372,6 +372,7 @@ const Logic = (() => {
     if (!data.terms.includes(term)) return 'unscheduled';
     const row = data.offerings[id];
     if (!row) return 'none';
+    if (!(term in row)) return 'unscheduled';     // e.g. other schools' courses with no schedule for that year yet
     const v = row[term] || '';
     return v.startsWith('Yes') ? 'yes' : v === 'Cancelled' ? 'cancelled' : 'no';
   }

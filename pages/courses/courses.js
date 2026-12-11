@@ -6,6 +6,7 @@ const OFFERING_CELL = {
   cancelled: `<td class="off cancelled">${tr('Cancelled')}</td>`,
   no: `<td class="off no">${tr('Not offered')}</td>`,
   none: `<td class="off none" title="${tr('Not in the schedule')}">–</td>`,
+  unscheduled: `<td class="off none" title="${tr('No schedule yet')}">?</td>`,   // other schools' courses: that year is not in the schedule file
 };
 const offeringCell = (c, term) => (c.uni ? `<td class="off none" title="${tr('Offered by other schools')}">${tr('varies')}</td>` : OFFERING_CELL[Logic.offering(data, c.id, term)]);
 

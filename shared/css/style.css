@@ -516,120 +516,6 @@ header nav a, header .actions > * { max-height: 40px; }
 .page-intro { margin: 0 0 12px; }
 @media print { header { grid-template-rows: auto; } }
 
-/* ===================================================================================================
-   Liquid glass: translucent, blurred surfaces with a light edge highlight, over a soft backdrop tinted
-   with the RMIT navy and red. Colours stay the same; only the surfaces change. Screen only: print keeps
-   the plain look, and users who ask for less transparency get solid surfaces.
-   =================================================================================================== */
-@media screen {
-  :root {
-    --glass: rgba(255, 255, 255, .62);
-    --glass-strong: rgba(255, 255, 255, .78);
-    --glass-edge: rgba(255, 255, 255, .75);
-    --glass-blur: blur(18px) saturate(170%);
-    --glass-shadow: 0 1px 0 rgba(255, 255, 255, .9) inset, 0 0 0 1px rgba(0, 0, 84, .06), 0 8px 28px rgba(0, 0, 84, .10);
-    --navy-glass: rgba(0, 0, 84, .82);
-  }
-  body {
-    background:
-      radial-gradient(1100px 600px at 8% -10%, rgba(0, 0, 84, .16), transparent 60%),
-      radial-gradient(900px 520px at 100% 10%, rgba(230, 0, 40, .10), transparent 60%),
-      radial-gradient(1000px 700px at 50% 110%, rgba(61, 133, 198, .12), transparent 60%),
-      var(--bg);
-    background-attachment: fixed;
-  }
-
-  /* Header: deep navy glass with a specular top edge */
-  header {
-    position: relative; z-index: 20;
-    background: linear-gradient(180deg, rgba(40, 40, 140, .92), var(--navy-glass) 55%, rgba(0, 0, 60, .9));
-    -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
-    box-shadow: 0 1px 0 rgba(255, 255, 255, .22) inset, 0 -1px 0 rgba(0, 0, 0, .25) inset, 0 6px 24px rgba(0, 0, 84, .22);
-  }
-  header button, header .button, .menu-toggle {
-    border: 1px solid rgba(255, 255, 255, .28); border-radius: 999px;
-    background: linear-gradient(180deg, rgba(255, 255, 255, .22), rgba(255, 255, 255, .08));
-    box-shadow: 0 1px 0 rgba(255, 255, 255, .35) inset, 0 2px 8px rgba(0, 0, 0, .18);
-    transition: background .15s, box-shadow .15s, transform .1s;
-  }
-  header button:hover, header .button:hover, .menu-toggle:hover {
-    background: linear-gradient(180deg, rgba(255, 255, 255, .32), rgba(255, 255, 255, .14));
-  }
-  header button:active, .menu-toggle:active { transform: translateY(1px); }
-  header #print {
-    border-color: rgba(255, 160, 175, .6);
-    background: linear-gradient(180deg, rgba(255, 70, 100, .95), rgba(230, 0, 40, .92) 55%, rgba(190, 0, 32, .95));
-    box-shadow: 0 1px 0 rgba(255, 255, 255, .45) inset, 0 4px 14px rgba(230, 0, 40, .35);
-  }
-  header #print:hover { background: linear-gradient(180deg, rgba(255, 90, 118, .98), rgba(240, 10, 50, .95) 55%, rgba(200, 0, 36, .98)); }
-  nav a { border-radius: 999px; transition: background .15s; }
-  nav a:hover { background: rgba(255, 255, 255, .14); }
-  nav a.current { background: rgba(255, 255, 255, .16); box-shadow: 0 1px 0 rgba(255, 255, 255, .25) inset; }
-  .lang-switch {
-    border-color: rgba(255, 255, 255, .3); border-radius: 999px;
-    background: rgba(255, 255, 255, .08); box-shadow: 0 1px 0 rgba(255, 255, 255, .25) inset;
-  }
-  .lang-switch button { border-radius: 999px; box-shadow: none; background: transparent; }
-  .lang-switch button + button { border-left: 0; }
-  .lang-switch button[aria-pressed="true"] { background: #fff; box-shadow: 0 1px 4px rgba(0, 0, 0, .25); }
-  .program-badge {
-    background: linear-gradient(180deg, #ff3d5f, var(--red) 60%, #c4001f);
-    box-shadow: 0 1px 0 rgba(255, 255, 255, .45) inset, 0 2px 6px rgba(230, 0, 40, .35);
-  }
-  /* the folded menu panel */
-  header.has-menu.fold-actions > .actions {
-    background: rgba(0, 0, 84, .78); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
-    border-color: rgba(255, 255, 255, .2); border-radius: 0 0 16px 16px;
-  }
-  header.has-menu.fold-all > nav a { border-radius: 10px; }
-  header.has-menu.fold-all > nav a.current { background: rgba(255, 255, 255, .14); }
-
-  /* Cards and panes: frosted white glass */
-  .card, #courses, #plan {
-    background: var(--glass); border: 1px solid var(--glass-edge); border-radius: 16px;
-    -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
-    box-shadow: var(--glass-shadow);
-  }
-  .card.done { border-color: rgba(46, 125, 50, .55); box-shadow: 0 0 0 1px rgba(46, 125, 50, .45) inset, var(--glass-shadow); }
-  .card.program { transition: transform .15s, box-shadow .15s; }
-  .card.program:hover { transform: translateY(-2px); box-shadow: var(--glass-shadow), 0 14px 34px rgba(0, 0, 84, .14); }
-  .program.current { outline: 0; border-color: rgba(230, 0, 40, .55); box-shadow: 0 0 0 2px rgba(230, 0, 40, .6), var(--glass-shadow); }
-
-  /* Student bar: sticky glass, the page shows blurred through it while scrolling */
-  #student {
-    background: var(--glass-strong); border-bottom: 1px solid var(--glass-edge);
-    -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
-    box-shadow: 0 1px 0 rgba(255, 255, 255, .9) inset, 0 6px 20px rgba(0, 0, 84, .10);
-  }
-
-  /* Rows, fields and table headings */
-  .course { border-bottom-color: rgba(0, 0, 84, .08); border-radius: 10px; }
-  .course.done { background: rgba(46, 125, 50, .10); }
-  .toolbar input, .toolbar select, #student input, .uni input, .plan select:not(.roleSel) {
-    background-color: rgba(255, 255, 255, .7); border-color: rgba(0, 0, 84, .14); border-radius: 10px;
-    box-shadow: 0 1px 2px rgba(0, 0, 84, .06) inset;
-  }
-  .plan select:not(.roleSel):not(:disabled) { background-color: rgba(255, 247, 214, .8); }
-  #progress .card select, .roleSel, .plan select.roleSel { border-radius: 10px; background-color: rgba(255, 255, 255, .72); }
-  .roleSel, .plan select.roleSel { background-color: rgba(244, 247, 255, .8); }
-  #table th {
-    background: var(--navy-glass); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
-    box-shadow: 0 -1px 0 rgba(255, 255, 255, .15) inset;
-  }
-  #table th:first-child { border-top-left-radius: 10px; }
-  #table th:last-child { border-top-right-radius: 10px; }
-  .seq-card { box-shadow: 0 1px 0 rgba(255, 255, 255, .7) inset, 0 2px 8px rgba(0, 0, 84, .08); }
-}
-
-/* Solid surfaces when the browser cannot blur, or the user asks for less transparency */
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  @media screen { :root { --glass: rgba(255, 255, 255, .94); --glass-strong: rgba(255, 255, 255, .97); --navy-glass: var(--navy); } }
-}
-@media screen and (prefers-reduced-transparency: reduce) {
-  :root { --glass: #fff; --glass-strong: #fff; --navy-glass: var(--navy); }
-  header { background: var(--navy); }
-}
-
 /* Sticky header: the head bar stays at the top while scrolling; the student bar, side panes, course pool and table
    headings stick just below it. --head-h is the header height (set by nav.js; 60px is the fixed one-row height). */
 :root { --head-h: 60px; }
@@ -792,3 +678,23 @@ html[lang="vi"] .guide-lang[lang="en"], html[lang="en"] .guide-lang[lang="vi"] {
 .guide { max-width: 1180px; }
 .shot a { display: block; cursor: zoom-in; }
 .shot-programs { max-width: 900px; }
+
+/* Footer: same on every page; sits at the bottom of short pages */
+body { display: flex; flex-direction: column; min-height: 100dvh; }
+body > main { flex: 1 0 auto; width: 100%; box-sizing: border-box; }
+.site-footer { margin-top: 24px; border-top: 3px solid var(--red); background: linear-gradient(180deg, #0a0a5c, var(--navy)); color: rgba(255, 255, 255, .82);
+  font-size: .85rem; }
+.foot-inner { max-width: 1400px; margin: 0 auto; padding: 14px clamp(12px, 3vw, 28px); display: grid; grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas: "brand note links" "brand meta links"; gap: 2px 24px; align-items: center; }
+.site-footer p { margin: 0; }
+.foot-brand { grid-area: brand; display: flex; flex-direction: column; }
+.foot-brand strong { color: #fff; font-size: .95rem; }
+.foot-note { grid-area: note; } .foot-meta { grid-area: meta; color: rgba(255, 255, 255, .62); }
+.foot-links { grid-area: links; display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+.foot-links a { color: #fff; text-decoration: none; padding: 4px 12px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, .3); white-space: nowrap; }
+.foot-links a:hover { background: rgba(255, 255, 255, .12); border-color: rgba(255, 255, 255, .6); }
+@media (max-width: 900px) {
+  .foot-inner { grid-template-columns: minmax(0, 1fr); grid-template-areas: "brand" "note" "meta" "links"; gap: 6px; }
+  .foot-links { justify-content: flex-start; }
+}
+@media print { .site-footer { display: none; } body { display: block; min-height: 0; } }

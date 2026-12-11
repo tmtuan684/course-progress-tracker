@@ -12,6 +12,12 @@ window.I18N_VI = {
   'Course list': 'Danh sách môn',
   'Guide': 'Hướng dẫn',
   'User guide': 'Hướng dẫn sử dụng',
+  // footer
+  'RMIT University Vietnam': 'Đại học RMIT Việt Nam',
+  'A planning guide only. The RMIT Course Handbook and your Program Manager have the final word.':
+    'Công cụ chỉ để tham khảo khi lên kế hoạch. Quyết định cuối cùng theo RMIT Course Handbook và Program Manager của bạn.',
+  'Your progress is saved in this browser only. Nothing is sent to a server.': 'Tiến độ chỉ lưu trên trình duyệt này, không gửi lên máy chủ.',
+  'Footer': 'Chân trang',
   'User Guide': 'Hướng dẫn sử dụng',
   'Open full size': 'Xem ảnh cỡ lớn',
   'Course sequence': 'Lộ trình môn học',
