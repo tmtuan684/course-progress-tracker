@@ -406,7 +406,8 @@ window.PROGRAMS["BP162VI23"] = {
    "required": false,
    "category": "Major",
    "groups": [
-    "major:enterprise-systems-development"
+    "major:enterprise-systems-development",
+    "minor:enterprise-systems-development"
    ],
    "prereq": null
   },
@@ -868,6 +869,62 @@ window.PROGRAMS["BP162VI23"] = {
     "minor:entrepreneurship"
    ],
    "prereq": null
+  },
+  {
+   "id": "UELEC1",
+   "hn": null,
+   "name": "University elective 1",
+   "credits": 12,
+   "required": false,
+   "category": null,
+   "groups": [],
+   "lists": [
+    "uni"
+   ],
+   "uni": true,
+   "prereq": null
+  },
+  {
+   "id": "UELEC2",
+   "hn": null,
+   "name": "University elective 2",
+   "credits": 12,
+   "required": false,
+   "category": null,
+   "groups": [],
+   "lists": [
+    "uni"
+   ],
+   "uni": true,
+   "prereq": null
+  },
+  {
+   "id": "UELEC3",
+   "hn": null,
+   "name": "University elective 3",
+   "credits": 12,
+   "required": false,
+   "category": null,
+   "groups": [],
+   "lists": [
+    "uni"
+   ],
+   "uni": true,
+   "prereq": null
+  },
+  {
+   "id": "UELEC4",
+   "hn": null,
+   "name": "University elective 4",
+   "credits": 12,
+   "required": false,
+   "category": null,
+   "groups": [],
+   "lists": [
+    "uni"
+   ],
+   "uni": true,
+   "prereq": null
   }
  ],
  "groups": [
@@ -1033,6 +1090,7 @@ window.PROGRAMS["BP162VI23"] = {
    "name": "Enterprise Systems Development",
    "rule": "Complete 36 credit points",
    "members": [
+    "COSC2440",
     "COSC2769",
     "ISYS2092",
     "ISYS2099",

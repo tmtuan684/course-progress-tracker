@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Course List &amp; Offering</title>
+  <link rel="icon" href="../../favicon.ico" sizes="any">
+  <link rel="icon" type="image/png" sizes="32x32" href="../../shared/icons/icon-32.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="../../shared/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="../../shared/icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="../../shared/css/style.css">
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Course List &amp; Offering</h1>
+      <p id="program"></p>
+    </div>
+    <nav><a href="../progress/progress.html">My progress</a><a href="../courses/courses.html" class="current">Course list</a><a href="../sequence/sequence.html">Course sequence</a><a href="../allcourses/allcourses.html">All courses</a><a href="../programs/programs.html">Program plan</a></nav>
+  </header>
+
+  <main class="wide">
+    <section id="courses" aria-label="Course list">
+      <div class="toolbar">
+        <input id="search" type="search" placeholder="Search code or name">
+        <select id="filter" aria-label="Filter by type or group"></select>
+        <select id="offered" aria-label="Filter by offering"></select>
+      </div>
+      <p id="count" class="hint"></p>
+      <div class="table-wrap"><table id="table"></table></div>
+    </section>
+  </main>
+
+  <script src="../../shared/js/i18n-vi.js"></script>
+  <script src="../../shared/js/i18n.js"></script>
+  <script src="../../shared/js/nav.js"></script>
+  <script src="../../data/programs/bp162vi23.js"></script>
+  <script src="../../data/programs/bp162opvi.js"></script>
+  <script src="../../data/programs/bh120.js"></script>
+  <script src="../../data/programs/bh120vri23.js"></script>
+  <script src="../../data/programs/bp094.js"></script>
+  <script src="../../data/equivalences.js"></script>
+  <script src="../../shared/js/logic.js"></script>
+  <script src="../../shared/js/ui.js"></script>
+  <script src="courses.js"></script>
+</body>
+</html>
