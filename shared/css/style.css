@@ -758,3 +758,37 @@ header nav a, header .actions > * { max-height: 40px; }
 .seq-card .sc-name { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2;
   min-height: calc(2 * 1.35em); }
 .seq-sem { padding: 6px 0; }
+
+/* User guide page: both languages are in the HTML; the EN | VI switch (html[lang]) shows one */
+html[lang="vi"] .guide-lang[lang="en"], html[lang="en"] .guide-lang[lang="vi"] { display: none; }
+.guide { max-width: 860px; margin: 0 auto; }
+.guide-lead { font-size: 1.05rem; margin: 4px 0 12px; }
+.guide-toc { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 14px; }
+.guide-toc a { padding: 4px 12px; border-radius: 999px; background: rgba(255, 255, 255, .7); border: 1px solid rgba(0, 0, 84, .14);
+  color: var(--navy); text-decoration: none; font-size: .9rem; }
+.guide-toc a:hover { border-color: var(--navy); }
+.guide-step { margin-bottom: 12px; scroll-margin-top: calc(var(--head-h) + 12px); }
+.guide-step h2 { display: flex; align-items: center; gap: 10px; margin: 0 0 8px; font-size: 1.1rem; color: var(--navy); }
+.step-no { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--red); color: #fff;
+  font-size: .95rem; flex: none; }
+.guide-step ol, .guide-step ul { margin: 0; padding-left: 1.4em; }
+.guide-step li { margin: 4px 0; }
+.guide-step li::marker { color: var(--navy); font-weight: 700; }
+.guide-tip { margin: 10px 0 0; padding: 8px 12px; border-left: 4px solid var(--major); border-radius: 6px; background: rgba(255, 244, 207, .7); font-size: .92rem; }
+.guide-note { margin: 4px 0 20px; }
+@media print { .guide-toc { display: none; } .guide-step { break-inside: avoid; } }
+/* guide screenshots: numbered pins match the numbered steps of the same section */
+.shot { position: relative; margin: 12px 0 0; border-radius: 10px; overflow: hidden; border: 1px solid rgba(0, 0, 84, .14);
+  box-shadow: 0 4px 16px rgba(0, 0, 84, .10); background: #fff; }
+.shot img { display: block; width: 100%; height: auto; }
+.shot-small { display: inline-block; max-width: 100%; }
+.shot-small img { width: auto; max-width: 100%; }
+.shot .pin { position: absolute; transform: translate(-50%, -50%); display: grid; place-items: center; width: 24px; height: 24px;
+  border-radius: 50%; background: var(--red); color: #fff; font: 700 13px/1 Helvetica, Arial, sans-serif;
+  box-shadow: 0 0 0 2px #fff, 0 2px 6px rgba(0, 0, 0, .35); }
+@media (max-width: 600px) { .shot .pin { width: 18px; height: 18px; font-size: 10px; } }
+.guide-step li .pin-ref { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: var(--red); color: #fff; font-size: 11px; }
+.guide-text { margin: 0 0 6px; }
+.guide { max-width: 1180px; }
+.shot a { display: block; cursor: zoom-in; }
+.shot-programs { max-width: 900px; }

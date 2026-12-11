@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Course List &amp; Offering</title>
+  <link rel="icon" href="favicon.ico" sizes="any">
+  <link rel="icon" type="image/png" sizes="32x32" href="shared/icons/icon-32.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="shared/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="shared/icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="shared/css/style.css">
+</head>
+<body>
+  <header>
+    <div>
+      <h1><span class="page-title">Course List &amp; Offering</span> <span id="program" class="program-badge"></span></h1>
+    </div>
+    <nav><a href="programs.html">Program plan</a><a href="progress.html">My progress</a><a href="courses.html" class="current">Course list</a><a href="sequence.html">Course sequence</a><a href="guide.html">Guide</a></nav>
+  </header>
+
+  <main class="wide">
+    <section id="courses" aria-label="Course list">
+      <div class="toolbar">
+        <input id="search" type="search" placeholder="Search code or name">
+        <select id="filter" aria-label="Filter by type or group"></select>
+        <select id="offered" aria-label="Filter by offering"></select>
+      </div>
+      <p id="count" class="hint"></p>
+      <div class="table-wrap"><table id="table"></table></div>
+    </section>
+  </main>
+
+  <script src="shared/js/i18n-vi.js"></script>
+  <script src="shared/js/i18n.js"></script>
+  <script src="shared/js/nav.js"></script>
+  <script src="data/data.js"></script>
+  <script src="shared/js/logic.js"></script>
+  <script src="shared/js/ui.js"></script>
+  <script src="pages/courses/courses.js"></script>
+</body>
+</html>

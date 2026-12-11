@@ -68,7 +68,7 @@ document.querySelector('#programs').addEventListener('click', (e) => {
   if (!b) return;
   startSession();
   try { localStorage.setItem(PROGRAM_KEY, b.dataset.code); } catch (err) { /* then ?program= below still works */ }
-  location.href = '../progress/progress.html?program=' + encodeURIComponent(b.dataset.code);
+  location.href = 'progress.html?program=' + encodeURIComponent(b.dataset.code);
 });
 
 // Copy completed courses from one program to another (a new edition, say). A course with the same code matches

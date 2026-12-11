@@ -13,10 +13,10 @@ const sessionStarted = () => { try { return sessionStorage.getItem(SESSION_KEY) 
 if (new URLSearchParams(location.search).get('program') && PROGRAMS[new URLSearchParams(location.search).get('program')]) {
   try { sessionStorage.setItem(SESSION_KEY, '1'); } catch (e) { /* ignore */ }
 }
-if (!sessionStarted()) { location.replace('../programs/programs.html'); throw new Error('Session not started'); }
+if (!sessionStarted()) { location.replace('programs.html'); throw new Error('Session not started'); }
 const programCode = (() => { try { return localStorage.getItem(PROGRAM_KEY); } catch (e) { return null; } })();
 const data = PROGRAMS[programCode];
-if (!data) { location.replace('../programs/programs.html'); throw new Error('No program chosen yet'); }
+if (!data) { location.replace('programs.html'); throw new Error('No program chosen yet'); }
 data.labels = data.labels || { core: 'Core', electives: 'Electives', options: 'Options completed', uni: 'University electives completed' };
 // program wording shown on the pages (course and group names stay in English)
 const L = (k) => tr(data.labels[k]);

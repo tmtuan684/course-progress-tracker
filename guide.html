@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>User Guide</title>
+  <link rel="icon" href="favicon.ico" sizes="any">
+  <link rel="icon" type="image/png" sizes="32x32" href="shared/icons/icon-32.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="shared/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="shared/icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="shared/css/style.css">
+</head>
+<body>
+  <header>
+    <div>
+      <h1><span class="page-title">User Guide</span></h1>
+    </div>
+    <nav><a href="programs.html">Program plan</a><a href="progress.html">My progress</a><a href="courses.html">Course list</a><a href="sequence.html">Course sequence</a><a href="guide.html" class="current">Guide</a></nav>
+  </header>
+
+  <!-- Both languages are written here; the EN | VI switch shows one (see .guide-lang in style.css).
+       Screenshots (pages/guide/img/) are taken with headless Chrome; each red pin number matches the step with the same number. -->
+  <main class="wide guide">
+
+    <!-- ===================== English ===================== -->
+    <div class="guide-lang" lang="en">
+      <p class="guide-lead">Tick the courses you have finished, see how far you are from graduating, and plan the coming semesters. Your progress stays in this browser only.</p>
+
+      <nav class="guide-toc" aria-label="On this page">
+        <a href="#en-start">1. Choose your program</a><a href="#en-progress">2. My progress</a><a href="#en-list">3. Course list</a><a href="#en-seq">4. Course sequence</a><a href="#en-save">5. Saving your work</a>
+      </nav>
+
+      <section class="card guide-step" id="en-start">
+        <h2><span class="step-no">1</span> Choose your program</h2>
+        <ol>
+          <li>Open <b>Program plan</b> and find your program code (for example BP162VI23, BH120VH).</li>
+          <li>Press <b>Choose this program</b>. You can switch programs later; each keeps its own progress.</li>
+          <li>On a shared computer, press <b>Start fresh</b> when asked, so you do not see someone else's progress.</li>
+        </ol>
+      <figure class="shot shot-programs"><a href="pages/guide/img/en-programs.webp" target="_blank" rel="noopener" title="Open full size"><img src="pages/guide/img/en-programs.webp" alt="Program plan page with the program cards" loading="lazy"></a><span class="pin" style="left:2.4%;top:42.8%" aria-hidden="true">1</span><span class="pin" style="left:7%;top:79.6%" aria-hidden="true">2</span></figure>
+      </section>
+
+      <section class="card guide-step" id="en-progress">
+        <h2><span class="step-no">2</span> My progress</h2>
+        <ol>
+          <li>Type your name in <b>Student name</b> (it appears on the PDF report).</li>
+          <li>Tick every course you have completed. <b>Shift+click</b> a second box to tick all courses in between.</li>
+          <li>For each university elective you have taken, tick one of <b>University elective 1–4</b>.</li>
+          <li>Check the left panel: core courses, <b>Study path</b> (major, minors…) and the <b>Credit points</b> bar.</li>
+          <li>Optional: pick a term in <b>Plan for…</b> to plan a course; the <b>Semester plan</b> shows each term.</li>
+          <li><b>Download PDF report</b> to save or print a one-page summary.</li>
+        </ol>
+        <p class="guide-tip">An elective counts in only one place. To move it, change its <b>Counts as…</b> list (for example to a minor, or <b>Do not count</b>).</p>
+      <figure class="shot"><a href="pages/guide/img/en-progress.webp" target="_blank" rel="noopener" title="Open full size"><img src="pages/guide/img/en-progress.webp" alt="My progress page" loading="lazy"></a><span class="pin" style="left:14.7%;top:14.6%" aria-hidden="true">1</span><span class="pin" style="left:29.1%;top:41.7%" aria-hidden="true">2</span><span class="pin" style="left:35.8%;top:11.7%" aria-hidden="true">4</span><span class="pin" style="left:10.1%;top:45.2%" aria-hidden="true">4</span><span class="pin" style="left:63.5%;top:98.1%" aria-hidden="true">5</span><span class="pin" style="left:63.7%;top:4.4%" aria-hidden="true">6</span></figure>
+      </section>
+
+      <section class="card guide-step" id="en-list">
+        <h2><span class="step-no">3</span> Course list</h2>
+        <ol>
+          <li>Search by code or name, or filter by core, elective, major or minor.</li>
+          <li>See in which terms each course is <b>Offered</b>, its <b>HN code</b> and its <b>Prerequisites</b>.</li>
+        </ol>
+        <p class="guide-tip">Always confirm prerequisites and offerings in the RMIT Course Handbook before you enrol.</p>
+      <figure class="shot"><a href="pages/guide/img/en-courses.webp" target="_blank" rel="noopener" title="Open full size"><img src="pages/guide/img/en-courses.webp" alt="Course list page" loading="lazy"></a><span class="pin" style="left:10.1%;top:11.4%" aria-hidden="true">1</span><span class="pin" style="left:15.3%;top:29%" aria-hidden="true">2</span><span class="pin" style="left:83.2%;top:29%" aria-hidden="true">2</span></figure>
+      </section>
+
+      <section class="card guide-step" id="en-seq">
+        <h2><span class="step-no">4</span> Course sequence</h2>
+        <ol>
+          <li>Choose your <b>Starting term (semester 1)</b>; the real term of every semester follows.</li>
+          <li>Taking a term off? Press <b>Add a break before</b> on that semester.</li>
+          <li>Choose a <b>Major</b> or <b>Minors</b> to fill the open boxes with suggested courses.</li>
+          <li>To pick your own: drag a course from <b>Pick courses</b> onto a box, or click a box and press <b>Add</b>. The <b>×</b> on a box removes it.</li>
+        </ol>
+      <figure class="shot"><a href="pages/guide/img/en-sequence.webp" target="_blank" rel="noopener" title="Open full size"><img src="pages/guide/img/en-sequence.webp" alt="Course sequence page" loading="lazy"></a><span class="pin" style="left:19.3%;top:22.3%" aria-hidden="true">1</span><span class="pin" style="left:10%;top:64.4%" aria-hidden="true">2</span><span class="pin" style="left:27.7%;top:22.3%" aria-hidden="true">3</span><span class="pin" style="left:73.1%;top:40.6%" aria-hidden="true">4</span><span class="pin" style="left:34.5%;top:96.6%" aria-hidden="true">4</span></figure>
+      </section>
+
+      <section class="card guide-step" id="en-save">
+        <h2><span class="step-no">5</span> Saving your work</h2>
+        <p class="guide-text">Everything is saved automatically in this browser. Nothing is sent to a server.</p>
+        <ol>
+          <li><b>Export progress</b> saves your progress to a file (a backup, or to move to another computer).</li>
+          <li><b>Import</b> loads that file on the other computer or browser.</li>
+          <li><b>Restart planner</b> erases your progress for this program.</li>
+        </ol>
+      <figure class="shot shot-small"><a href="pages/guide/img/en-save.webp" target="_blank" rel="noopener" title="Open full size"><img src="pages/guide/img/en-save.webp" alt="Header buttons: Export progress, Import, Restart planner" loading="lazy"></a><span class="pin" style="left:35%;top:46.7%" aria-hidden="true">1</span><span class="pin" style="left:59.8%;top:46.7%" aria-hidden="true">2</span><span class="pin" style="left:73.3%;top:46.7%" aria-hidden="true">3</span></figure>
+      </section>
+
+      <p class="hint guide-note">This planner is a guide only. Your official study plan and enrolment rules are in the RMIT handbook; ask your Program Manager if unsure.</p>
+    </div>
+
+    <!-- ===================== Tiếng Việt ===================== -->
+    <div class="guide-lang" lang="vi">
+      <p class="guide-lead">Đánh dấu các môn đã học xong, xem còn bao xa để tốt nghiệp, và lên kế hoạch cho các học kỳ tới. Tiến độ chỉ lưu trên trình duyệt này.</p>
+
+      <nav class="guide-toc" aria-label="Trong trang này">
+        <a href="#vi-start">1. Chọn chương trình</a><a href="#vi-progress">2. Tiến độ của tôi</a><a href="#vi-list">3. Danh sách môn</a><a href="#vi-seq">4. Lộ trình môn học</a><a href="#vi-save">5. Lưu tiến độ</a>
+      </nav>
+
+      <section class="card guide-step" id="vi-start">
+        <h2><span class="step-no">1</span> Chọn chương trình</h2>
+        <ol>
+          <li>Mở <b>Chương trình học</b> và tìm mã chương trình của bạn (ví dụ BP162VI23, BH120VH).</li>
+          <li>Bấm <b>Chọn chương trình này</b>. Bạn có thể đổi chương trình sau; mỗi chương trình lưu tiến độ riêng.</li>
+          <li>Trên máy dùng chung, hãy bấm <b>Bắt đầu lại</b> khi được hỏi để không thấy tiến độ của người khác.</li>
+        </ol>
+      <figure class="shot shot-programs"><a href="pages/guide/img/vi-programs.webp" target="_blank" rel="noopener" title="Open full size"><img src="pages/guide/img/vi-programs.webp" alt="Trang Chương trình học với các thẻ chương trình" loading="lazy"></a><span class="pin" style="left:2.4%;top:41%" aria-hidden="true">1</span><span class="pin" style="left:7%;top:80.4%" aria-hidden="true">2</span></figure>
+      </section>
+
+      <section class="card guide-step" id="vi-progress">
+        <h2><span class="step-no">2</span> Tiến độ của tôi</h2>
+        <ol>
+          <li>Nhập tên vào ô <b>Tên sinh viên</b> (tên sẽ in trên báo cáo PDF).</li>
+          <li>Đánh dấu mọi môn đã hoàn thành. <b>Shift+click</b> vào ô thứ hai để đánh dấu tất cả các môn ở giữa.</li>
+          <li>Với mỗi môn tự chọn tự do (university elective) đã học, đánh dấu một ô <b>University elective 1–4</b>.</li>
+          <li>Xem khung bên trái: môn cốt lõi, <b>Lộ trình học</b> (chuyên ngành chính, phụ…) và thanh <b>Tín chỉ</b>.</li>
+          <li>Tùy chọn: chọn học kỳ ở <b>Dự định học…</b> để lên kế hoạch; mục <b>Kế hoạch theo kỳ</b> tổng hợp từng kỳ.</li>
+          <li>Bấm <b>Tải báo cáo PDF</b> để lưu hoặc in bản tóm tắt một trang.</li>
+        </ol>
+        <p class="guide-tip">Mỗi môn tự chọn chỉ được tính ở một chỗ. Muốn đổi, chọn lại trong danh sách <b>Tính là…</b> của môn đó (ví dụ một chuyên ngành phụ, hoặc <b>Không tính</b>).</p>
+      <figure class="shot"><a href="pages/guide/img/vi-progress.webp" target="_blank" rel="noopener" title="Open full size"><img src="pages/guide/img/vi-progress.webp" alt="Trang Tiến độ của tôi" loading="lazy"></a><span class="pin" style="left:14.4%;top:14.6%" aria-hidden="true">1</span><span class="pin" style="left:29.1%;top:41.7%" aria-hidden="true">2</span><span class="pin" style="left:33.2%;top:11.7%" aria-hidden="true">4</span><span class="pin" style="left:10.1%;top:45.2%" aria-hidden="true">4</span><span class="pin" style="left:61.9%;top:98.1%" aria-hidden="true">5</span><span class="pin" style="left:65.2%;top:4.4%" aria-hidden="true">6</span></figure>
+      </section>
+
+      <section class="card guide-step" id="vi-list">
+        <h2><span class="step-no">3</span> Danh sách môn</h2>
+        <ol>
+          <li>Tìm theo mã hoặc tên môn, hoặc lọc theo môn cốt lõi, tự chọn, chuyên ngành chính hay phụ.</li>
+          <li>Xem môn được mở ở học kỳ nào, <b>Mã HN</b> và <b>Môn tiên quyết</b> của môn.</li>
+        </ol>
+        <p class="guide-tip">Luôn kiểm tra lại môn tiên quyết và lịch mở môn trong RMIT Course Handbook trước khi đăng ký.</p>
+      <figure class="shot"><a href="pages/guide/img/vi-courses.webp" target="_blank" rel="noopener" title="Open full size"><img src="pages/guide/img/vi-courses.webp" alt="Trang Danh sách môn" loading="lazy"></a><span class="pin" style="left:10.1%;top:11.4%" aria-hidden="true">1</span><span class="pin" style="left:15.3%;top:29%" aria-hidden="true">2</span><span class="pin" style="left:83.4%;top:29%" aria-hidden="true">2</span></figure>
+      </section>
+
+      <section class="card guide-step" id="vi-seq">
+        <h2><span class="step-no">4</span> Lộ trình môn học</h2>
+        <ol>
+          <li>Chọn <b>Kỳ bắt đầu (học kỳ 1)</b>; học kỳ thực tế của từng kỳ sẽ tự tính theo.</li>
+          <li>Muốn nghỉ một kỳ? Bấm <b>Thêm kỳ nghỉ trước học kỳ này</b> ở học kỳ đó.</li>
+          <li>Chọn <b>Chuyên ngành chính</b> hoặc <b>Chuyên ngành phụ</b> để điền các ô trống bằng môn gợi ý.</li>
+          <li>Muốn tự chọn: kéo một môn từ khung <b>Chọn môn</b> thả vào ô, hoặc bấm vào ô rồi bấm <b>Thêm</b>. Dấu <b>×</b> trên ô để bỏ môn.</li>
+        </ol>
+      <figure class="shot"><a href="pages/guide/img/vi-sequence.webp" target="_blank" rel="noopener" title="Open full size"><img src="pages/guide/img/vi-sequence.webp" alt="Trang Lộ trình môn học" loading="lazy"></a><span class="pin" style="left:17.5%;top:22.3%" aria-hidden="true">1</span><span class="pin" style="left:10%;top:64.4%" aria-hidden="true">2</span><span class="pin" style="left:31.4%;top:22.3%" aria-hidden="true">3</span><span class="pin" style="left:73.1%;top:40.6%" aria-hidden="true">4</span><span class="pin" style="left:34.5%;top:96.6%" aria-hidden="true">4</span></figure>
+      </section>
+
+      <section class="card guide-step" id="vi-save">
+        <h2><span class="step-no">5</span> Lưu tiến độ</h2>
+        <p class="guide-text">Mọi thay đổi được lưu tự động trên trình duyệt này, không gửi lên máy chủ.</p>
+        <ol>
+          <li><b>Xuất tiến độ</b> lưu tiến độ ra một file (để sao lưu hoặc chuyển sang máy khác).</li>
+          <li><b>Nhập tiến độ</b> mở lại file đó ở máy hoặc trình duyệt khác.</li>
+          <li><b>Làm lại từ đầu</b> sẽ xóa tiến độ của chương trình này.</li>
+        </ol>
+      <figure class="shot shot-small"><a href="pages/guide/img/vi-save.webp" target="_blank" rel="noopener" title="Open full size"><img src="pages/guide/img/vi-save.webp" alt="Các nút trên header: Xuất tiến độ, Nhập tiến độ, Làm lại từ đầu" loading="lazy"></a><span class="pin" style="left:29.9%;top:46.7%" aria-hidden="true">1</span><span class="pin" style="left:51.1%;top:46.7%" aria-hidden="true">2</span><span class="pin" style="left:73.2%;top:46.7%" aria-hidden="true">3</span></figure>
+      </section>
+
+      <p class="hint guide-note">Công cụ này chỉ mang tính tham khảo. Kế hoạch học tập và quy định đăng ký chính thức nằm trong RMIT handbook; hãy hỏi Program Manager nếu chưa rõ.</p>
+    </div>
+  </main>
+
+  <script src="shared/js/i18n-vi.js"></script>
+  <script src="shared/js/i18n.js"></script>
+  <script src="shared/js/nav.js"></script>
+</body>
+</html>

@@ -12,21 +12,23 @@ Double-click `index.html`. To share, upload everything except `tools/`, `data/so
 
 | Page | What it does |
 |---|---|
-| Program plan (`pages/programs/`) | Choose a program, grouped by family. Every new browser session starts here and offers to continue or start fresh. |
-| My progress (`pages/progress/`) | Tick completed courses, choose a study path, set each elective's role, plan terms, see credit points. PDF report, export/import. |
-| Course list (`pages/courses/`) | All courses of the program with HN code, majors/minors, prerequisites and offering per term. |
-| Course sequence (`pages/sequence/`) | The program plan guide by semester, from a chosen starting term, with breaks and drag-and-drop combination boxes. |
+| Program plan (`programs.html`) | Choose a program, grouped by family. Every new browser session starts here and offers to continue or start fresh. |
+| My progress (`progress.html`) | Tick completed courses, choose a study path, set each elective's role, plan terms, see credit points. PDF report, export/import. |
+| Course list (`courses.html`) | All courses of the program with HN code, majors/minors, prerequisites and offering per term. |
+| Course sequence (`sequence.html`) | The program plan guide by semester, from a chosen starting term, with breaks and drag-and-drop combination boxes. |
+| Guide (`guide.html`) | Short user guide. Both languages are written in the HTML; the EN \| VI switch shows one. |
 
 ## Folders
 
 ```
 index.html          forwards to My progress (keeps ?program=)
-pages/<page>/       each page's HTML and script
+*.html              the pages (programs, progress, courses, sequence, guide)
+pages/<page>/       each page's script; pages/guide/img holds the guide screenshots
 shared/css, js      style.css; i18n(-vi).js, nav.js, ui.js, logic.js (degree rules, no page code)
 data/*.csv          the data you edit
 data/data.js        built from the CSV files; the only data file the pages load
 data/schema.sql, course_planner.db   the same data as SQLite (not used by the app yet)
-tools/              build_data.py, build_sqlite.py
+tools/              build_data.py, build_sqlite.py, guide_shots.mjs (retakes the guide screenshots)
 ```
 
 ## Changing data
