@@ -54,6 +54,7 @@ const textMatch = (c, q) => !q || (c.id + ' ' + (c.hn || '') + ' ' + c.name).toL
 
 // ---------- saved progress (localStorage, one entry shared by all pages) ----------
 const STORAGE_KEY = data.code === 'BP162VI23' ? 'course-planner.v1' : 'course-planner.v1.' + data.code;   // one entry per program
+const PDF_KEY = STORAGE_KEY + '.pdf';                 // the transcript PDF loaded on My transcript (a data: URL), to view it again
 const FOLD_KEY = 'course-planner.pool-folded';         // course picker folded on the sequence page
 const clampUni = (v) => Math.max(0, Math.min(data.maxUni || CONFIG.maxUni, Math.floor(Number(v) || 0)));
 const emptyState = () => ({ done: [], uni: 0, plan: {}, name: '', start: '', breaks: [], major: '', minors: [], path: '', pathGroups: [], roles: {},
@@ -75,7 +76,8 @@ function cleanTranscript(t) {
   if (t.uniFor && typeof t.uniFor === 'object')
     for (const [code, id] of Object.entries(t.uniFor)) if (rows.some((r) => r.code === code) && courseById[id] && courseById[id].uni) uniFor[code] = id;
   return { id: txt(t.id, 20), name: txt(t.name), program: txt(t.program), plan: txt(t.plan, 20),
-    specialisations: Array.isArray(t.specialisations) ? t.specialisations.slice(0, 6).map((x) => txt(x)) : [], rows, uniFor, at: Number(t.at) || 0 };
+    specialisations: Array.isArray(t.specialisations) ? t.specialisations.slice(0, 6).map((x) => txt(x)) : [], rows, uniFor, at: Number(t.at) || 0,
+    pages: Array.isArray(t.pages) ? t.pages.map(Number).filter((n) => n >= 1 && n <= 999).slice(0, 50) : [] };
 }
 
 // Never trust saved/imported data: keep only known course ids and sensible values.
@@ -126,6 +128,6 @@ function saveState(state) {
 // Ask, then clear everything this site saved. Returns false if the student cancels.
 function restartPlanner() {
   if (!confirm(tr('Restart the study plan? This clears your ticked courses, plans, name, starting term, breaks, major/minors and chosen courses.'))) return false;
-  try { localStorage.removeItem(STORAGE_KEY); localStorage.removeItem(STORAGE_KEY + '.at'); localStorage.removeItem(FOLD_KEY); } catch (e) { /* nothing to clear */ }
+  try { localStorage.removeItem(STORAGE_KEY); localStorage.removeItem(STORAGE_KEY + '.at'); localStorage.removeItem(PDF_KEY); localStorage.removeItem(FOLD_KEY); } catch (e) { /* nothing to clear */ }
   return true;
 }

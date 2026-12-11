@@ -1,5 +1,5 @@
 // transcript.js - turns the text lines of an RMIT "Academic History Report" (see pdf-text.js) into students and course rows.
-// Transcript.parse(pages) -> [{ id, name, program, plan, specialisations, rows: [{ term, code, title, mark, grade, units, date, transfer, status }] }]
+// Transcript.parse(pages) -> [{ id, name, program, plan, specialisations, pages (1-based PDF pages), rows: [{ term, code, title, mark, grade, units, date, transfer, status }] }]
 // One file may hold several students (a staff report); a student's rows may run over more than one page.
 const Transcript = (() => {
   const TERM = /^[A-Za-z]+\d?\s+\d{4}$/;           // Viet1 2025, Sem2 2024, Summer 2024
@@ -48,8 +48,9 @@ const Transcript = (() => {
   function parse(pages) {
     const students = [];
     let cur = null;
-    for (const lines of pages) {
+    pages.forEach((lines, p) => {
       let transfer = false, inSpecs = false;
+      const onPage = () => { if (cur && !cur.pages.includes(p + 1)) cur.pages.push(p + 1); };
       for (let k = 0; k < lines.length; k++) {
         const line = lines[k];
         const head = line[0];
@@ -57,7 +58,8 @@ const Transcript = (() => {
           const id = line[1].split(' - ')[0].trim();
           const name = line[1].split(' - ').slice(1).join(' - ').trim();
           cur = students.find((s) => s.id === id);
-          if (!cur) { cur = { id, name, program: '', plan: '', specialisations: [], rows: [] }; students.push(cur); }
+          if (!cur) { cur = { id, name, program: '', plan: '', specialisations: [], pages: [], rows: [] }; students.push(cur); }
+          onPage();
           transfer = false;
           continue;
         }
@@ -80,9 +82,10 @@ const Transcript = (() => {
           row.status = status(row);
           delete row.enrolled;
           cur.rows.push(row);
+          onPage();
         }
       }
-    }
+    });
     return students;
   }
 

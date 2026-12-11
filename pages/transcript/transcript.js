@@ -6,6 +6,9 @@ let state = loadState();
 const save = () => saveState(syncUni(state));
 const PLACEHOLDERS = data.courses.filter((c) => c.uni).map((c) => c.id);   // University elective 1..n
 let found = [];                                                             // students in the file just read, until one is chosen
+let fileBytes = null;                                                       // the PDF just read, kept until a student is chosen
+let pdfBlob = null;                                                         // the loaded PDF, to show it next to the list
+let showPdf = false;
 
 // The program course a transcript code stands for: same code, its Hanoi code, or an equivalent listed in the data.
 function programCourse(code) {
@@ -52,7 +55,7 @@ function roleCell(row, c) {
 function render() {
   const box = $('#transcript');
   const t = state.transcript;
-  if (!t) { box.innerHTML = ''; return; }
+  if (!t) { box.innerHTML = ''; renderPdf(); return; }
   const rows = t.rows;
   const counts = {};
   rows.forEach((r) => { counts[r.status] = (counts[r.status] || 0) + 1; });
@@ -72,6 +75,7 @@ function render() {
         `<li class="g-${k}"><strong>${counts[k]}</strong> ${esc(tr(STATUS_LABEL[k]))}</li>`).join('')}</ul>
       <div class="tr-actions">
         <button type="button" id="tickAll" ${waiting ? '' : 'disabled'}>${tr('Tick all passed courses of this program')}${waiting ? ` (${waiting})` : ''}</button>
+        ${storedPdf() ? `<button type="button" id="viewPdf" aria-pressed="${showPdf}">${tr(showPdf ? 'Hide PDF' : 'View PDF')}</button>` : ''}
         <a class="button" href="progress.html">${tr('Open My progress')}</a>
         <button type="button" id="remove" class="danger">${tr('Remove transcript')}</button>
       </div>
@@ -95,6 +99,48 @@ function render() {
         }).join('')}</tbody>
       </table></div>
     </div>`;
+  renderPdf();
+}
+
+// ---------- the PDF itself, to check the list against it ----------
+function storedPdf() {
+  if (pdfBlob) return pdfBlob;
+  try {
+    const url = localStorage.getItem(PDF_KEY);
+    if (!url || !url.startsWith('data:application/pdf;base64,')) return null;
+    const bin = atob(url.slice(url.indexOf(',') + 1)), bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    pdfBlob = new Blob([bytes], { type: 'application/pdf' });
+  } catch (e) { pdfBlob = null; }
+  return pdfBlob;
+}
+function keepPdf(bytes) {
+  pdfBlob = new Blob([bytes], { type: 'application/pdf' });
+  try {
+    let bin = '';
+    const u = new Uint8Array(bytes);
+    for (let i = 0; i < u.length; i += 0x8000) bin += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000));
+    localStorage.setItem(PDF_KEY, 'data:application/pdf;base64,' + btoa(bin));
+  } catch (e) { try { localStorage.removeItem(PDF_KEY); } catch (e2) { /* nothing */ } }   // too big: viewable until the page is closed
+}
+function dropPdf() { pdfBlob = null; showPdf = false; try { localStorage.removeItem(PDF_KEY); } catch (e) { /* nothing */ } }
+let pdfUrl = null;
+function renderPdf() {
+  const pane = $('#pdfPane'), blob = state.transcript && showPdf ? storedPdf() : null;
+  document.querySelector('.tr-layout').classList.toggle('with-pdf', !!blob);
+  pane.hidden = !blob;
+  if (!blob) { pane.innerHTML = ''; if (pdfUrl) { URL.revokeObjectURL(pdfUrl); pdfUrl = null; } return; }
+  if (pane.dataset.for === String(state.transcript.at) && pane.innerHTML) return;   // already showing: keep its scroll and zoom
+  if (pdfUrl) URL.revokeObjectURL(pdfUrl);
+  pdfUrl = URL.createObjectURL(blob);
+  const pages = state.transcript.pages || [], first = pages[0] || 1;
+  const where = pages.length ? tr(pages.length > 1 ? 'Pages {a}–{b} of the file' : 'Page {a} of the file', { a: pages[0], b: pages[pages.length - 1] }) : '';
+  pane.dataset.for = String(state.transcript.at);
+  pane.innerHTML = `<div class="tr-pdf-head"><strong>${tr('Your transcript PDF')}</strong> <span class="muted">${esc(where)}</span>
+      <a href="${pdfUrl}#page=${first}" target="_blank" rel="noopener">${tr('Open in a new tab')}</a>
+      <button type="button" id="closePdf" class="link">${tr('Close')}</button></div>
+    <iframe src="${pdfUrl}#page=${first}&navpanes=0&view=FitH" title="${esc(tr('Your transcript PDF'))}"></iframe>
+    <p class="hint">${tr('Check that the list matches your PDF. If a course is missing or wrong, tick it yourself on My progress.')}</p>`;
 }
 
 function renderStudents() {
@@ -109,6 +155,9 @@ function useStudent(s) {
   state.transcript = cleanTranscript({ ...s, uniFor: {}, at: Date.now() });
   if (!state.name && s.name) state.name = Transcript.displayName(s.name).slice(0, 80);
   found = [];
+  if (fileBytes) { keepPdf(fileBytes); fileBytes = null; }
+  showPdf = !!storedPdf() && matchMedia('(min-width: 1100px)').matches;   // side by side on a wide screen
+  delete $('#pdfPane').dataset.for;
   save(); renderStudents(); render();
   const n = s.rows.filter((r) => Transcript.completed(r)).length;
   message(tr('Transcript loaded: {n} courses, {p} passed or credited. Tick the ones to count, or use "Tick all passed courses".', { n: s.rows.length, p: n }), 'ok');
@@ -118,10 +167,12 @@ async function readFile(file) {
   if (!file) return;
   message(tr('Reading {name}…', { name: file.name }));
   try {
-    const pages = await PdfText.lines(await file.arrayBuffer());
+    const bytes = await file.arrayBuffer();
+    const pages = await PdfText.lines(bytes.slice(0));
     const students = Transcript.parse(pages).filter((s) => s.rows.length);
     if (!students.length) { message(tr('No course results were found in this file. Use the Academic History Report PDF.'), 'error'); return; }
     if (state.transcript && !confirm(tr('Replace the transcript loaded before? Courses already ticked stay ticked.'))) { message(''); return; }
+    fileBytes = bytes;
     if (students.length === 1) { useStudent(students[0]); return; }
     found = students; message(''); renderStudents();
   } catch (e) {
@@ -159,17 +210,21 @@ $('#transcript').addEventListener('change', (e) => {
   setTick(row, e.target.checked);
   save(); render();
 });
+$('#pdfPane').addEventListener('click', (e) => { if (e.target.id === 'closePdf') { showPdf = false; render(); } });
 $('#transcript').addEventListener('click', (e) => {
-  if (e.target.id === 'tickAll') {
+  if (e.target.id === 'viewPdf' || e.target.id === 'closePdf') {
+    showPdf = e.target.id === 'viewPdf' && !showPdf; render();
+    if (showPdf) $('#pdfPane').scrollIntoView({ block: 'nearest' });
+  } else if (e.target.id === 'tickAll') {
     state.transcript.rows.filter((r) => Transcript.completed(r) && programCourse(r.code) && !ticked(r)).forEach((r) => setTick(r, true));
     save(); render();
   } else if (e.target.id === 'remove') {
     if (!confirm(tr('Remove the transcript from this browser? Ticked courses stay ticked on My progress.'))) return;
-    delete state.transcript; save(); message(''); render();
+    delete state.transcript; dropPdf(); save(); message(''); render();
   }
 });
 // another tab (e.g. My progress) changed the saved progress: show it here too
-window.addEventListener('storage', (e) => { if (e.key === STORAGE_KEY) { state = loadState(); render(); } });
+window.addEventListener('storage', (e) => { if (e.key === STORAGE_KEY) { state = loadState(); render(); } else if (e.key === PDF_KEY) { pdfBlob = null; delete $('#pdfPane').dataset.for; render(); } });
 
 // ---------- start ----------
 $('#program').textContent = data.code;

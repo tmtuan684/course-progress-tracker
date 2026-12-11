@@ -121,7 +121,7 @@ if (withData.length && !asked && welcome && typeof welcome.showModal === 'functi
   document.querySelector('#welcome-fresh').addEventListener('click', () => {
     if (!confirm(tr('Erase all saved progress in this browser and start fresh?'))) return;
     try {
-      Object.values(PROGRAMS).forEach((p) => { localStorage.removeItem(storageKey(p)); localStorage.removeItem(storageKey(p) + '.at'); });
+      Object.values(PROGRAMS).forEach((p) => { localStorage.removeItem(storageKey(p)); localStorage.removeItem(storageKey(p) + '.at'); localStorage.removeItem(storageKey(p) + '.pdf'); });
       localStorage.removeItem(PROGRAM_KEY); localStorage.removeItem('course-planner.pool-folded');
     } catch (e) { /* nothing to erase */ }
     startSession(); location.reload();

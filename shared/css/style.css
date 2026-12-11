@@ -753,3 +753,23 @@ body > main { flex: 1 0 auto; width: 100%; box-sizing: border-box; }
 .guide-ways .way strong { color: var(--navy); }
 .guide-ways .way:hover { border-color: var(--navy); border-left-color: var(--red); background: #f7f7fc; }
 .guide-ways .hint { margin: 8px 0 0; }
+
+/* My transcript: the loaded PDF next to the list, to check one against the other */
+.tr-layout.with-pdf { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(360px, 1fr); gap: 12px; align-items: start; }
+.tr-layout #transcript { min-width: 0; }
+.tr-pdf { position: sticky; top: 72px; display: grid; gap: 6px; padding: 10px; }
+.tr-pdf-head { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: baseline; }
+.tr-pdf-head #closePdf { margin-left: auto; }
+.tr-pdf iframe { width: 100%; height: calc(100vh - 170px); min-height: 420px; border: 1px solid rgba(0, 0, 84, .18); border-radius: 6px; background: #eee; }
+.tr-pdf .hint { margin: 0; }
+button.link { border: 0; background: none; padding: 0; color: var(--navy); text-decoration: underline; cursor: pointer; font: inherit; }
+@media (max-width: 1099px) {
+  .tr-layout.with-pdf { grid-template-columns: 1fr; }
+  .tr-pdf { position: static; order: -1; }
+  .tr-pdf iframe { height: 70vh; }
+}
+.transcript-page:has(.tr-layout.with-pdf) { max-width: 1800px; }
+.tr-layout.with-pdf #trTable td.tr-role { min-width: 200px; }
+.tr-layout.with-pdf #trTable th { white-space: normal; }
+.tr-layout.with-pdf #trTable th, .tr-layout.with-pdf #trTable td { padding-left: 6px; padding-right: 6px; }
+.tr-layout.with-pdf #trTable { font-size: .92rem; }
