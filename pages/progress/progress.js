@@ -20,7 +20,8 @@ function pathCard(ev) {
       .map((g) => `<option value="${esc(g.id)}" ${state.pathGroups[i] === g.id ? 'selected' : ''}>${esc(g.name)}</option>`).join('');
     return `<label>${esc(tr(pk.label))} <select class="pathgroup" data-i="${i}"><option value="">${tr('Choose…')}</option>${opts}</select></label>`;
   }).join('') : '';
-  const p = ev.path;
+  const suggested = !state.path && ev.autoPath;   // no path chosen: the best fit is shown in the same way, marked as a suggestion
+  const p = suggested ? ev.autoPath : ev.path;
   let detail = '';
   if (p && p.incomplete) detail = `<p class="hint">${esc(tr('Choose {what} to check this path.', { what: def.picks.map((x) => tr(x.label)).join(tr(' and ')) }))}</p>`;
   else if (p) {
@@ -33,15 +34,27 @@ function pathCard(ev) {
   }
   return `<div class="card ${p && p.met ? 'done' : ''}">
     <h2>${tr('Study path')}</h2>
-    ${!state.path && ev.autoPath ? `<p class="hint">${tr('Best fit so far:')} <strong>${esc(tr(ev.autoPath.def.label))}</strong>${ev.autoPath.sel.length ? ' (' + ev.autoPath.sel.map((id) => esc(groupById[id].name)).join(', ') + ')' : ''}${ev.autoPath.left ? tr(', {n} more course(s) needed', { n: ev.autoPath.left }) : tr(', complete')}. ${tr('Set a course\'s role in the list below, or choose a path here.')}</p>` : ''}
+    ${suggested ? `<p class="hint suggested">${tr('Suggested path (best fit for your courses so far):')} <strong>${esc(tr(p.def.label))}</strong>${p.sel.length ? ' (' + p.sel.map((id) => esc(groupById[id].name)).join(', ') + ')' : ''}. ${tr('Choose your own path below to change it.')}</p>` : ''}
     <label>${tr('Path')} <select id="path"><option value="">${tr('Not chosen (any path counts)')}</option>${defs.map((d) =>
       `<option value="${esc(d.id)}" ${d.id === state.path ? 'selected' : ''}>${esc(tr(d.label))}</option>`).join('')}</select></label>
     ${picks}${detail}</div>`;
 }
 
+// Majors / minors shown in the Electives card: those of the chosen path, or of the suggested path when none is chosen.
+// A slot the student has filled shows only the major / minor picked for it; an open slot shows every one that fits.
+function pathShows(group, ev) {
+  const def = state.path ? Logic.pathDefs(data).find((p) => p.id === state.path) : ev.autoPath && ev.autoPath.def;
+  if (!def) return true;
+  if (def.id === 'any-minors') return group.type === 'Minor';   // BH120: the four courses may come from any minors
+  const picked = state.path ? state.pathGroups : [];
+  return def.picks.some((pk, i) => (picked[i] && groupById[picked[i]] ? picked[i] === group.id : Logic.pickOK(pk, group)));
+}
+
 function renderProgress() {
   const ev = Logic.evaluate(data, state);
-  const groupRows = ev.statuses.map((s) => {
+  const shown = ev.statuses.filter((s) => pathShows(s.group, ev));
+  const allPicked = state.path && shown.length && shown.every((s) => state.pathGroups.includes(s.group.id));   // already shown in the Study path card
+  const groupRows = shown.map((s) => {
     const cls = s.met ? (s.group.type === 'Major' ? 'major done' : 'minor done') : '';
     const warn = s.group.listMissing
       ? `<small class="warn">${tr('No course list published for this minor')}</small>`
@@ -61,15 +74,11 @@ function renderProgress() {
 
     ${pathCard(ev)}
 
-    <div class="card ${ev.electivesMet ? 'done' : ''}">
+    ${shown.length && !allPicked ? `<div class="card">
       <h2>${esc(L('electives'))}</h2>
-      <ul class="pathways">${ev.pathways.map((p) =>
-        `<li class="${p.met ? 'met' : ''}"><span>${p.met ? '✓' : '○'}</span> ${esc(tr(p.label))}</li>`).join('')}</ul>
-      <p class="result">${ev.electivesMet ? tr('Elective requirement met') : tr('Elective requirement not met yet')}</p>
-      <p class="hint"><strong>${esc(L('uni'))}: ${state.uni}</strong>. ${tr('Tick University elective 1 to 4 in the course list below, one for each elective course taken in another school.')}</p>
-      <p class="hint">${esc(L('options'))}: <strong>${ev.D}</strong></p>
+      <p class="hint">${tr(state.path ? 'Majors and minors of the chosen path.' : 'Majors and minors of the suggested path.')}</p>
       <ul class="groups">${groupRows}</ul>
-    </div>`;
+    </div>` : ''}`;
 
   drawCredits(ev);
 }

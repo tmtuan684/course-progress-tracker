@@ -12,6 +12,10 @@ window.I18N_VI = {
   'Course list': 'Danh sách môn',
   'Guide': 'Hướng dẫn',
   'User guide': 'Hướng dẫn sử dụng',
+  'Majors and minors of the chosen path.': 'Các chuyên ngành chính và phụ của lộ trình đã chọn.',
+  'Majors and minors of the suggested path.': 'Các chuyên ngành chính và phụ của lộ trình gợi ý.',
+  'Suggested path (best fit for your courses so far):': 'Lộ trình gợi ý (phù hợp nhất với các môn đã học):',
+  'Choose your own path below to change it.': 'Chọn lộ trình của bạn bên dưới để thay đổi.',
   // footer
   'RMIT University Vietnam': 'Đại học RMIT Việt Nam',
   'A planning guide only. The RMIT Course Handbook and your Program Manager have the final word.':
@@ -64,16 +68,9 @@ window.I18N_VI = {
   'This path needs {n} more course(s)': 'Lộ trình này còn thiếu {n} môn',
   'Completed but not counted in this path: {list}. Change a course\'s role in the list below if one should count.':
     'Đã hoàn thành nhưng chưa được tính vào lộ trình này: {list}. Đổi vai trò của môn trong danh sách bên dưới nếu muốn tính.',
-  'Best fit so far:': 'Phù hợp nhất hiện tại:',
-  ', {n} more course(s) needed': ', còn thiếu {n} môn',
-  ', complete': ', đã hoàn thành',
   'Set a course\'s role in the list below, or choose a path here.': 'Đặt vai trò cho từng môn trong danh sách bên dưới, hoặc chọn lộ trình tại đây.',
   'No course list published for this minor': 'Chuyên ngành phụ này chưa công bố danh sách môn',
   'Needs {list}': 'Cần học {list}',
-  'Elective requirement met': 'Đã đạt yêu cầu môn tự chọn',
-  'Elective requirement not met yet': 'Chưa đạt yêu cầu môn tự chọn',
-  'Tick University elective 1 to 4 in the course list below, one for each elective course taken in another school.':
-    'Đánh dấu University elective 1 đến 4 trong danh sách bên dưới, mỗi ô cho một môn tự chọn đã học ở khoa khác.',
   'Not completed': 'Chưa hoàn thành',
   'Offered {term} (not completed)': 'Mở kỳ {term} (chưa hoàn thành)',
   'offered by other schools': 'do khoa khác giảng dạy',
