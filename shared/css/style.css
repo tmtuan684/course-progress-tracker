@@ -698,3 +698,49 @@ body > main { flex: 1 0 auto; width: 100%; box-sizing: border-box; }
   .foot-links { justify-content: flex-start; }
 }
 @media print { .site-footer { display: none; } body { display: block; min-height: 0; } }
+
+/* My transcript page: load the PDF, then a list of results with ticks shared with My progress */
+.transcript-page { max-width: 1180px; margin: 0 auto; }
+.transcript-page .card { margin-bottom: 14px; }
+.transcript-page .card button, .transcript-page .card .button { background: #fff; color: var(--navy); border: 1px solid rgba(0, 0, 84, .3); border-radius: 6px;
+  padding: 6px 14px; cursor: pointer; text-decoration: none; display: inline-block; }
+.transcript-page .card button:hover, .transcript-page .card .button:hover { background: #f0f0f8; }
+.transcript-page .card .button.primary, .transcript-page .card button.primary { background: var(--red); border-color: var(--red); color: #fff; font-weight: 600; }
+.transcript-page .card button.danger { color: var(--bad); border-color: #e3a6a6; }
+.transcript-page .card button:disabled { opacity: .5; cursor: default; }
+.tr-drop { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 16px; border: 2px dashed rgba(0, 0, 84, .25); border-radius: 10px; }
+.tr-drop.over { border-color: var(--red); background: #fff5f6; }
+.tr-privacy { margin: 8px 0 0; }
+.tr-message { margin: 10px 0 0; padding: 8px 12px; border-radius: 6px; background: #eef2fb; }
+.tr-message.ok { background: #e6f2e3; } .tr-message.error { background: #fde8e8; color: var(--bad); }
+.tr-students { list-style: none; padding: 0; margin: 6px 0 0; display: grid; gap: 6px; }
+.tr-students button { width: 100%; text-align: left; }
+.tr-summary { display: grid; gap: 8px; }
+.tr-who h2 { margin-bottom: 2px; } .tr-who p { margin: 0; }
+.tr-counts { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.tr-counts li { padding: 3px 10px; border-radius: 999px; font-size: .9rem; }
+.tr-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+#trTable { width: 100%; border-collapse: collapse; }
+#trTable th { position: sticky; top: 0; z-index: 2; background: var(--navy); color: #fff; text-align: left; padding: 7px 8px; font-weight: 600; white-space: nowrap; }
+#trTable td { padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+#trTable .tick-col { width: 34px; text-align: center; }
+#trTable .tick-col input { width: 18px; height: 18px; accent-color: var(--red); cursor: pointer; }
+#trTable tr.on td { background: #f2f8ef; }
+#trTable tr.st-failed td, #trTable tr.st-withdrawn td { color: var(--muted); }
+#trTable .nowrap { white-space: nowrap; }
+#trTable .tr-role { font-size: .9rem; min-width: 220px; }
+.grade { display: inline-block; min-width: 2.6em; text-align: center; padding: 1px 6px; border-radius: 6px; font-weight: 700; font-size: .85rem; }
+.g-passed { background: #d7ecd0; color: #1b5e20; } .g-credit { background: #d6e6f7; color: #0d3c78; }
+.g-failed { background: #f8d7d7; color: #a01010; } .g-withdrawn { background: #e6e6e6; color: #555; }
+.g-enrolled { background: #fff1c2; color: #7a5a00; } .g-other { background: #eee; color: #555; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+@media (max-width: 700px) { #trTable .tr-role { min-width: 160px; } }
+
+/* My transcript: a passed course with another code but a similar name is left for the student to tick on My progress */
+.tr-check { padding: 6px 8px; border-left: 4px solid var(--major); border-radius: 4px; background: #fff8e1; }
+.tr-check strong { color: #7a5a00; margin-right: 4px; }
+.tr-check a { color: var(--navy); }
+#trTable tr.by-hand td:first-child::after { content: "!"; display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%;
+  background: var(--major); color: #3a2a00; font-weight: 700; font-size: 12px; }
+.tr-note { margin: 0; padding: 8px 12px; border-left: 4px solid var(--major); border-radius: 6px; background: #fff8e1; }
+.grade { white-space: nowrap; }

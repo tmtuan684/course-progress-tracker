@@ -275,7 +275,9 @@ $('#progress').addEventListener('change', (e) => {
   save(); renderAll();
 });
 
-window.addEventListener('pagehide', save);     // everything is saved on each change; this is a last safety net
+window.addEventListener('pagehide', save);
+// another tab (e.g. My transcript) changed the saved progress: show it here too
+window.addEventListener('storage', (e) => { if (e.key === STORAGE_KEY) { state = loadState(); $('#name').value = state.name; renderAll(); } });     // everything is saved on each change; this is a last safety net
 $('#name').addEventListener('input', (e) => { state.name = e.target.value.slice(0, 80); save(); });
 $('#print').addEventListener('click', () => { renderReport(); window.print(); });
 
@@ -314,4 +316,8 @@ $('#program').textContent = data.code;          // red badge beside the page tit
 $('#program').title = tr(data.program);
 $('#name').value = state.name;
 $('#filter').innerHTML = optionsHtml(filterOptions());
+// My transcript links here with #find=CODE: show that course in the list
+const find = decodeURIComponent((location.hash.match(/^#find=([A-Za-z0-9]+)$/) || [])[1] || '');
+if (find && courseById[find]) $('#search').value = find;
 renderAll();
+if (find && courseById[find]) document.querySelector(`#list .course[data-id="${find}"]`)?.scrollIntoView({ block: 'center' });

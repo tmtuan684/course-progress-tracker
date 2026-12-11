@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>My Transcript</title>
+  <link rel="icon" href="favicon.ico" sizes="any">
+  <link rel="icon" type="image/png" sizes="32x32" href="shared/icons/icon-32.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="shared/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="shared/icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="shared/css/style.css">
+</head>
+<body>
+  <header>
+    <div>
+      <h1><span class="page-title">My Transcript</span> <span id="program" class="program-badge"></span></h1>
+    </div>
+    <nav><a href="programs.html">Program plan</a><a href="progress.html">My progress</a><a href="transcript.html" class="current">My transcript</a><a href="courses.html">Course list</a><a href="sequence.html">Course sequence</a><a href="guide.html">Guide</a></nav>
+  </header>
+
+  <main class="wide transcript-page">
+    <section class="card tr-load">
+      <h2>Load your transcript</h2>
+      <p>Choose your Academic History Report (PDF). The app turns it into the list below, where you tick the courses you have passed; My progress is ticked at the same time.</p>
+      <div class="tr-drop" id="drop">
+        <label class="button primary">Choose transcript PDF<input id="file" type="file" accept="application/pdf,.pdf" hidden></label>
+        <span class="hint">or drop the file here</span>
+      </div>
+      <p class="hint tr-privacy">The file is read in this browser only. It is not uploaded or sent anywhere.</p>
+      <p id="message" class="tr-message" role="status" hidden></p>
+      <div id="students"></div>
+    </section>
+    <section id="transcript" aria-live="polite"></section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="foot-inner">
+      <p class="foot-brand"><strong>SSET IT &amp; SE &amp; CS Study Plan</strong><span>RMIT University Vietnam</span></p>
+      <p class="foot-note">A planning guide only. The RMIT Course Handbook and your Program Manager have the final word.</p>
+      <nav class="foot-links" aria-label="Footer"><a href="guide.html">User guide</a><a href="https://handbook.rmit.edu.au/" target="_blank" rel="noopener">RMIT Course Handbook</a></nav>
+      <p class="foot-meta">Your progress is saved in this browser only. Nothing is sent to a server.</p>
+    </div>
+  </footer>
+
+  <script src="shared/js/i18n-vi.js"></script>
+  <script src="shared/js/i18n.js"></script>
+  <script src="shared/js/nav.js"></script>
+  <script src="data/data.js"></script>
+  <script src="shared/js/logic.js"></script>
+  <script src="shared/js/ui.js"></script>
+  <script src="shared/js/pdf-text.js"></script>
+  <script src="shared/js/transcript.js"></script>
+  <script src="pages/transcript/transcript.js"></script>
+</body>
+</html>

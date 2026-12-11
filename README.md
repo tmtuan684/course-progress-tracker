@@ -14,6 +14,7 @@ Double-click `index.html`. To share, upload everything except `tools/`, `data/so
 |---|---|
 | Program plan (`programs.html`) | Choose a program, grouped by family. Every new browser session starts here and offers to continue or start fresh. |
 | My progress (`progress.html`) | Tick completed courses, choose a study path, set each elective's role, plan terms, see credit points. PDF report, export/import. |
+| My transcript (`transcript.html`) | Load the Academic History Report PDF (read in the browser by `shared/js/pdf-text.js` and `transcript.js`, never uploaded) and tick passed courses; the ticks are the same as on My progress. Courses outside the program can fill a university elective place. |
 | Course list (`courses.html`) | All courses of the program with HN code, majors/minors, prerequisites and offering per term. |
 | Course sequence (`sequence.html`) | The program plan guide by semester, from a chosen starting term, with breaks and drag-and-drop combination boxes. |
 | Guide (`guide.html`) | Short user guide. Both languages are written in the HTML; the EN \| VI switch shows one. |

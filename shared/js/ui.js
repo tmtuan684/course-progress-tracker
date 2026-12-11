@@ -62,6 +62,22 @@ const emptyState = () => ({ done: [], uni: 0, plan: {}, name: '', start: '', bre
 // University electives are placeholder courses (University elective 1..4); the count the rules use is how many are ticked.
 function syncUni(s) { s.uni = data.courses.filter((c) => c.uni && s.done.includes(c.id)).length; return s; }
 
+// The transcript loaded on My transcript (one student), and which university elective place each course outside
+// the program fills. Text only, cut to sensible lengths.
+const TRANSCRIPT_STATUS = ['passed', 'credit', 'failed', 'withdrawn', 'enrolled', 'other'];
+function cleanTranscript(t) {
+  if (!t || typeof t !== 'object' || !Array.isArray(t.rows)) return null;
+  const txt = (v, n = 80) => String(v == null ? '' : v).slice(0, n);
+  const rows = t.rows.slice(0, 400).filter((r) => r && /^[A-Z]{3,4}\d{4}$/.test(r.code)).map((r) => ({
+    term: txt(r.term, 20), code: r.code, title: txt(r.title), mark: txt(r.mark, 8), grade: txt(r.grade, 6), units: txt(r.units, 8),
+    date: txt(r.date, 12), transfer: !!r.transfer, status: TRANSCRIPT_STATUS.includes(r.status) ? r.status : 'other' }));
+  const uniFor = {};
+  if (t.uniFor && typeof t.uniFor === 'object')
+    for (const [code, id] of Object.entries(t.uniFor)) if (rows.some((r) => r.code === code) && courseById[id] && courseById[id].uni) uniFor[code] = id;
+  return { id: txt(t.id, 20), name: txt(t.name), program: txt(t.program), plan: txt(t.plan, 20),
+    specialisations: Array.isArray(t.specialisations) ? t.specialisations.slice(0, 6).map((x) => txt(x)) : [], rows, uniFor, at: Number(t.at) || 0 };
+}
+
 // Never trust saved/imported data: keep only known course ids and sensible values.
 function clean(s) {
   const out = emptyState();
@@ -89,6 +105,8 @@ function clean(s) {
   if (s.plan && typeof s.plan === 'object')
     for (const [id, term] of Object.entries(s.plan))
       if (courseById[id] && CONFIG.planTerms.includes(term)) out.plan[id] = term;
+  const t = cleanTranscript(s.transcript);
+  if (t) out.transcript = t;
   return syncUni(out);
 }
 function loadState() {
