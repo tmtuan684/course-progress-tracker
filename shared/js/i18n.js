@@ -49,7 +49,7 @@
 
   // EN | VI switch at the end of the header's title block
   function addSwitch() {
-    const box = document.querySelector('header > div');
+    const box = document.querySelector('header');          // last item of the header: the top right corner
     if (!box || box.querySelector('.lang-switch')) return;
     const sw = document.createElement('div');
     sw.className = 'lang-switch';

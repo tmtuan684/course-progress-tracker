@@ -7,9 +7,7 @@ window.I18N_VI = {
   'Back to the program chooser': 'Quay lại trang chọn chương trình',
   'Course List & Offering': 'Danh sách môn và lịch mở môn',
   'Course Sequence': 'Lộ trình môn học',
-  'All Courses': 'Tất cả môn học',
-  'Every course used by any program, listed once': 'Mỗi môn của mọi chương trình, chỉ liệt kê một lần',
-  'RMIT University Vietnam, Saigon South': 'Đại học RMIT Việt Nam, cơ sở Nam Sài Gòn',
+  'RMIT University Vietnam, Saigon South and Hanoi': 'Đại học RMIT Việt Nam, cơ sở Nam Sài Gòn và Hà Nội',
   'My progress': 'Tiến độ của tôi',
   'Course list': 'Danh sách môn',
   'Course sequence': 'Lộ trình môn học',
@@ -35,6 +33,7 @@ window.I18N_VI = {
   'Credit points': 'Tín chỉ',
   'Core': 'Cốt lõi',
   'Total': 'Tổng',
+  'Program electives': 'Môn tự chọn chương trình',
   '{n} course': '{n} môn',
   '{n} courses': '{n} môn',
   'Major / minor / program options': 'Chuyên ngành chính / phụ / môn tùy chọn',
@@ -138,9 +137,11 @@ window.I18N_VI = {
   'University elective': 'Môn tự chọn tự do',
   'Program option (Year Two)': 'Môn tùy chọn của chương trình (Năm 2)',
 
-  // ---------- Course list and All courses pages ----------
+  // ---------- Course list page ----------
   'Course': 'Môn học',
   'Code': 'Mã môn',
+  'HN code': 'Mã HN',
+  'No Hanoi code recorded': 'Chưa có mã môn tại Hà Nội',
   'Credits': 'Tín chỉ',
   'Type': 'Loại',
   'Majors / minors': 'Chuyên ngành chính / phụ',
@@ -161,17 +162,11 @@ window.I18N_VI = {
   'Offered in {term}': 'Mở kỳ {term}',
   'Filter by type or group': 'Lọc theo loại hoặc nhóm',
   'Filter by offering': 'Lọc theo lịch mở môn',
-  'Filter by program': 'Lọc theo chương trình',
-  'Filter by role': 'Lọc theo vai trò',
-  'All programs': 'Tất cả chương trình',
-  'Any role': 'Mọi vai trò',
   'Core / Capstone': 'Cốt lõi / Capstone',
   'Major course': 'Môn chuyên ngành chính',
   'Minor course': 'Môn chuyên ngành phụ',
   'Not scheduled in 2026': 'Không có lịch năm 2026',
-  'Used in': 'Thuộc chương trình',
   'code to confirm': 'mã cần xác nhận',
-  '{n} of {total} courses across {p} programs (SGS offering)': '{n} / {total} môn của {p} chương trình (lịch mở môn tại Nam Sài Gòn)',
 
   // ---------- Course sequence page ----------
   'Recommended order from the program plan guide. Semesters are the program\'s own numbering (1 to 8); the terms shown come from the starting term you choose. A break pushes the later semesters back by one term. Not every course runs every term, and terms without schedule data show "No schedule yet".':
@@ -185,8 +180,8 @@ window.I18N_VI = {
   'Drag a course onto a combination box, or click a box and then press Add. Without a click, Add uses the first open box.':
     'Kéo một môn vào ô tổ hợp, hoặc bấm vào một ô rồi bấm Thêm. Nếu chưa chọn ô, nút Thêm dùng ô trống đầu tiên.',
   'Reset my choices': 'Đặt lại lựa chọn của tôi',
-  'This page needs the course sequence in the program data. Replace data/programs/ with the latest version, or regenerate it with the tools/ scripts.':
-    'Trang này cần dữ liệu lộ trình môn học trong dữ liệu chương trình. Hãy thay thư mục data/programs/ bằng bản mới nhất, hoặc tạo lại bằng các script trong tools/.',
+  'This page needs the course sequence of this program. Add its rows to data/sequence.csv and run tools/build_data.py.':
+    'Trang này cần lộ trình môn học của chương trình. Hãy thêm các dòng vào data/sequence.csv rồi chạy tools/build_data.py.',
   'No schedule yet for {term}': 'Chưa có lịch kỳ {term}',
   'completed': 'đã hoàn thành',
   '{g} has no published course list.': '{g} chưa công bố danh sách môn.',
@@ -241,7 +236,6 @@ window.I18N_VI = {
 
   // ---------- program chooser ----------
   'Choose your program': 'Chọn chương trình học',
-  'Browse all courses across the programs': 'Xem tất cả môn học của các chương trình',
   'Pick the program you are studying. The planner then follows that program\'s courses and rules. Your progress is saved separately for each program, so you can switch back and forth without losing anything.':
     'Chọn chương trình bạn đang học. Ứng dụng sẽ theo môn học và quy định của chương trình đó. Tiến độ được lưu riêng cho từng chương trình, nên bạn có thể chuyển qua lại mà không mất dữ liệu.',
   'Welcome back': 'Chào mừng bạn quay lại',
@@ -249,7 +243,6 @@ window.I18N_VI = {
     'Trình duyệt này có tiến độ đã lưu. Tiếp tục từ chỗ bạn dừng lại, hoặc bắt đầu lại (thao tác này xóa tiến độ đã lưu trên trình duyệt này). Nếu dùng máy tính chung, hãy bắt đầu lại trừ khi tiến độ bên dưới là của bạn.',
   'Continue my progress': 'Tiếp tục tiến độ của tôi',
   'Start fresh': 'Bắt đầu lại',
-  '{core} core courses, {n} courses in total, {cp} credit points.': '{core} môn cốt lõi, tổng cộng {n} môn, {cp} tín chỉ.',
   '{n} course(s) ticked so far.': 'Đã đánh dấu {n} môn.',
   'Continue with this program': 'Tiếp tục với chương trình này',
   'Choose this program': 'Chọn chương trình này',
@@ -265,15 +258,28 @@ window.I18N_VI = {
   '{n} course(s) ticked': 'đã đánh dấu {n} môn',
   'Erase all saved progress in this browser and start fresh?': 'Xóa toàn bộ tiến độ đã lưu trên trình duyệt này và bắt đầu lại?',
 
-  // ---------- program data (programs/*.js) ----------
+  // ---------- program data (data/*.csv) ----------
   'Bachelor of Information Technology': 'Cử nhân Công nghệ Thông tin',
   'Bachelor of Engineering': 'Cử nhân Kỹ thuật (Kỹ thuật Phần mềm) (Danh dự)',
+  'Bachelor of Engineering (Software Engineering) (Honours)': 'Cử nhân Kỹ thuật (Kỹ thuật Phần mềm) (Danh dự)',
   'Bachelor of Computer Science': 'Cử nhân Khoa học Máy tính',
   'BP162VI23 (Saigon South)': 'BP162VI23 (Nam Sài Gòn)',
   'BP162OPVI (Saigon South)': 'BP162OPVI (Nam Sài Gòn)',
   'BH120 (Saigon South)': 'BH120 (Nam Sài Gòn)',
   'BH120VRI23 (Saigon South)': 'BH120VRI23 (Nam Sài Gòn)',
+  'BH120VH (Hanoi)': 'BH120VH (Hà Nội)',
+  'Order from the program plan guide (BH120VRI23, Saigon South): twelve semesters over four years. The four combination courses come from one minor or from any minors; the handbook says the courses in each minor must be completed in the order listed.':
+    'Thứ tự theo hướng dẫn kế hoạch học tập của chương trình (BH120VRI23, Nam Sài Gòn): mười hai học kỳ trong bốn năm. Bốn môn kết hợp lấy từ một minor hoặc từ nhiều minor; theo handbook, các môn trong mỗi minor phải học theo thứ tự đã liệt kê.',
+  'Order from the program plan guide (BH120VH, Hanoi): twelve semesters over four years. The four combination courses come from one minor or from any minors. Course offerings are recorded for Saigon South only, so Hanoi terms show no schedule yet.':
+    'Thứ tự theo hướng dẫn kế hoạch học tập của chương trình (BH120VH, Hà Nội): mười hai học kỳ trong bốn năm. Bốn môn kết hợp lấy từ một minor hoặc từ nhiều minor. Lịch mở môn hiện chỉ có cho cơ sở Nam Sài Gòn, nên các học kỳ ở Hà Nội chưa có lịch.',
   'BP094VRI (Saigon South)': 'BP094VRI (Nam Sài Gòn)',
+  'BP094VH (Hanoi)': 'BP094VH (Hà Nội)',
+  '10 core courses, 1 STEM Future Technology Skills course, 1 Year Two program option, 2 capstone courses and 8 combination courses: 1 major, 2 minors, or a CS minor with CS options or university electives (288 credit points).':
+    '10 môn cốt lõi, 1 môn STEM Future Technology Skills, 1 môn tùy chọn chương trình năm hai, 2 môn capstone và 8 môn kết hợp: 1 chuyên ngành chính, 2 chuyên ngành phụ, hoặc 1 chuyên ngành phụ CS kèm môn tùy chọn CS hoặc môn tự chọn tự do (288 tín chỉ).',
+  'Order from the program plan guide (BP094VRI, Saigon South). The program option box (semester 6) takes one of Software Engineering: Process and Tools, Artificial Intelligence or Machine Learning.':
+    'Thứ tự theo hướng dẫn kế hoạch học tập của chương trình (BP094VRI, Nam Sài Gòn). Ô môn tùy chọn chương trình (học kỳ 6) nhận một trong các môn Software Engineering: Process and Tools, Artificial Intelligence hoặc Machine Learning.',
+  'Order from the program plan guide (BP094VH, Hanoi). The Hanoi program options, majors and minors have no course lists yet, and course offerings are recorded for Saigon South only.':
+    'Thứ tự theo hướng dẫn kế hoạch học tập của chương trình (BP094VH, Hà Nội). Các môn tùy chọn chương trình, chuyên ngành chính và phụ tại Hà Nội chưa có danh sách môn, và lịch mở môn hiện chỉ có cho cơ sở Nam Sài Gòn.',
   'Capstone': 'Capstone',
   'STEM Future Tech': 'STEM Future Tech',
   'Core / STEM / Capstone': 'Cốt lõi / STEM / Capstone',

@@ -12,6 +12,9 @@
   const actions = header.querySelector('.actions');
   if (actions && !actions.id) actions.id = 'site-actions';
   const title = header.firstElementChild;
+  const lang = header.querySelector('.lang-switch');   // EN | VI, always visible in the top right corner
+  // the header stays at the top while scrolling: share its height so the student bar and side panes stick just below it
+  new ResizeObserver(() => document.documentElement.style.setProperty('--head-h', header.offsetHeight + 'px')).observe(header);
   const tr = window.tr || ((s) => s);
 
   const btn = document.createElement('button');
@@ -41,6 +44,7 @@
       nav: nav.getBoundingClientRect().width,
       actions: actions ? actions.getBoundingClientRect().width : 0,
       button: btn.getBoundingClientRect().width,
+      lang: lang ? lang.getBoundingClientRect().width : 0,
     };
     header.classList.remove('measuring');
     mode = '';
@@ -49,13 +53,14 @@
   function layout() {
     if (!natural) measure();
     const cs = getComputedStyle(header);
-    const room = header.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
     const gap = 24;   // column gap of the header grid
+    const room = header.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - (lang ? natural.lang + gap : 0);
     // Hysteresis: unfolding needs a little spare room, so a width right at the limit does not flip between layouts.
     const SPARE = 32;
     const rank = MODES.indexOf(mode);
     const fits = (to, ...w) => w.reduce((a, b) => a + b, 0) + gap * (w.length - 1) + (rank >= 0 && MODES.indexOf(to) < rank ? SPARE : 0) <= room;
-    const next = fits('wide', natural.title, natural.nav, ...(actions ? [natural.actions] : [])) ? 'wide'
+    // a page without action buttons still keeps room for a Menu button, so every page shows or folds its links at the same width
+    const next = fits('wide', natural.title, natural.nav, actions ? natural.actions : natural.button) ? 'wide'
       : actions && fits('fold-actions', natural.title, natural.nav, natural.button) ? 'fold-actions'
       : 'fold-all';
     if (next === mode) return;

@@ -1,7 +1,7 @@
 // logic.js - the degree rules, as pure functions (no DOM here, so it is easy to test).
 //
 // state = { done: ["COSC3104", ...], uni: 0, plan: { "COSC2174": "2026-3", ... } }
-// data  = one program from window.PROGRAMS (see data/programs/*.js)
+// data  = one program from window.PROGRAMS (built by tools/build_data.py from the CSV tables in data/)
 
 const CONFIG = {
   planTerms: ['2026-3', '2027-1', '2027-2', '2027-3'], // terms a student can plan into
@@ -24,7 +24,7 @@ const Logic = (() => {
   }
 
   // Courses that count as completed: the ticked ones plus any course declared equivalent to a ticked one.
-  // data.equiv = { courseId: [codes that count for it] } (built from programs/equivalences.js in ui.js).
+  // data.equiv = { courseId: [codes that count for it] } (built from data/equivalences.csv in ui.js).
   function expandDone(data, done) {
     const out = new Set(done);
     for (const [id, alts] of Object.entries(data.equiv || {})) if (alts.some((a) => out.has(a))) out.add(id);

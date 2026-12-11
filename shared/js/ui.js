@@ -24,7 +24,7 @@ const SEMESTERS = Array.isArray(data.sequence) ? data.sequence.length : CONFIG.s
 const SLOT_COUNT = Array.isArray(data.sequence) ? data.sequence.reduce((n, s) => n + s.open, 0) : CONFIG.slots;
 const PROGRAM_CREDITS = data.programCredits || CONFIG.programCredits;
 const courseById = Logic.byId(data);
-// Interchangeable courses inside this program (same-program rows of programs/equivalences.js).
+// Interchangeable courses inside this program (same-program rows of data/equivalences.csv).
 data.equiv = {};
 (window.EQUIVALENCES || []).forEach((r) => {
   if (r.from_program === data.code && r.to_program === data.code && courseById[r.to_code] && r.from_code !== r.to_code)
@@ -50,7 +50,7 @@ const listFilterPairs = () => (hasLists ? Object.entries(LIST_NAMES).filter(([k]
 const filterList = (filter) => (filter.startsWith('list:') ? filter.slice(5) : null);   // list key, or null
 const groupFilterPairs = () => data.groups.map((g) => ['group:' + g.id, groupLabel(g)]);
 const filterGroup = (filter) => (filter.startsWith('group:') ? filter.slice(6) : null);   // group id, or null
-const textMatch = (c, q) => !q || (c.id + ' ' + c.name).toLowerCase().includes(q);
+const textMatch = (c, q) => !q || (c.id + ' ' + (c.hn || '') + ' ' + c.name).toLowerCase().includes(q);   // the Hanoi code finds a course too
 
 // ---------- saved progress (localStorage, one entry shared by all pages) ----------
 const STORAGE_KEY = data.code === 'BP162VI23' ? 'course-planner.v1' : 'course-planner.v1.' + data.code;   // one entry per program

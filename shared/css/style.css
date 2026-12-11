@@ -11,8 +11,8 @@
 * { box-sizing: border-box; }
 body { margin: 0; font: clamp(14px, 13.2px + 0.22vw, 15px)/1.45 "Helvetica Neue", Helvetica, Arial, sans-serif; background: var(--bg); color: var(--ink); }
 /* Fixed-width title column so the nav sits in the same place on every page, whatever the title or buttons */
-header { display: grid; grid-template-columns: 340px auto 1fr; gap: 12px 24px; align-items: center;
-  padding: clamp(12px, 1.6vw, 16px) clamp(16px, 2vw, 20px); background: var(--navy); color: #fff; }
+header { display: grid; grid-template-columns: var(--title-w) auto 1fr; gap: 12px 24px; align-items: center;
+  padding: 8px clamp(16px, 2vw, 20px); background: var(--navy); color: #fff; }
 header .actions { justify-self: end; flex-wrap: wrap; justify-content: flex-end; }
 @media (max-width: 1000px) { header { grid-template-columns: minmax(0, 1fr); } header .actions { justify-self: start; } }
 header h1 { margin: 0; font-size: clamp(18px, 16px + 0.6vw, 22px); }
@@ -91,22 +91,34 @@ small { color: var(--muted); }
   box-shadow: 0 2px 6px #0001; }
 .student-inner { display: flex; flex-wrap: wrap; gap: 10px 24px; justify-content: space-between; align-items: center;
   max-width: 1500px; margin: 0 auto; padding: 10px clamp(16px, 2vw, 20px); }
-#credits { display: flex; gap: 6px 18px; align-items: center; flex: 1 1 auto; min-width: 0; }
-.credit-items { display: flex; flex-wrap: wrap; gap: 6px 18px; align-items: center; justify-content: flex-end; flex: 1 1 auto; min-width: 0; }
+#credits { display: flex; gap: 6px 16px; align-items: center; flex: 1 1 auto; min-width: 0; }
 #credits .credits-title, #credits .credit.total { flex: none; white-space: nowrap; }
-#credits .credit.total { margin-left: auto; }
-/* narrow screens: "Credit points" and Total share the first line, the breakdown wraps below */
+.credits-title { font-weight: 600; color: var(--navy); }
+.credit { display: inline-flex; align-items: baseline; gap: 6px; }
+.credit strong { font-size: 17px; }
+.credit em { font-style: normal; font-size: 12px; color: var(--muted); }
+.credit.total { padding: 2px 10px; border-radius: 6px; background: var(--navy); color: #fff; }
+.credit.total small, .credit.total em { color: #fffc; }
+/* Credit points bar: Core (navy), program electives (red) and university electives (amber) fill one track toward the program total */
+.credit-meter { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.credit-bar { display: flex; height: 10px; border-radius: 5px; background: var(--line); overflow: hidden; }
+.credit-bar .seg { flex: none; width: 0; height: 100%; transition: width .35s ease; }
+.credit-bar .seg + .seg { box-shadow: inset 1px 0 0 #fff8; }
+.credit-bar .seg.core, .credit-legend .core i { background: var(--navy); }
+.credit-bar .seg.prog, .credit-legend .prog i { background: var(--red); }
+.credit-bar .seg.uni, .credit-legend .uni i { background: var(--major); }
+.credit-legend { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0 14px; font-size: 12px; color: var(--muted); line-height: 1.3; }
+.credit-legend li { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.credit-legend i { width: 9px; height: 9px; border-radius: 2px; flex: none; }
+.credit-legend strong { color: var(--ink); font-size: 13px; }
+@media (prefers-reduced-motion: reduce) { .credit-bar .seg { transition: none; } }
+/* narrow screens: "Credit points" and Total share the first line, the bar and its legend go below */
 @media screen and (max-width: 700px) {
   #credits { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 12px; }
   #credits .credits-title { grid-column: 1; grid-row: 1; }
   #credits .credit.total { grid-column: 2; grid-row: 1; }
-  .credit-items { grid-column: 1 / -1; grid-row: 2; justify-content: flex-start; gap: 4px 18px; }
+  .credit-meter { grid-column: 1 / -1; grid-row: 2; }
 }
-.credits-title { font-weight: 600; color: var(--navy); }
-.credit { display: inline-flex; align-items: baseline; gap: 6px; }
-.credit strong { font-size: 17px; }
-.credit.total { padding: 2px 10px; border-radius: 6px; background: var(--navy); color: #fff; }
-.credit.total small { color: #fffc; }
 #student input { padding: 6px 10px; border: 1px solid var(--line); border-radius: 6px; font: inherit; width: 260px; }
 #report-date, #report-completed { display: none; }
 
@@ -196,10 +208,11 @@ main.wide { display: block; }
 .sw.done { background: #d9f0d0; border-color: #7bb866; }
 
 /* Course picker beside the sequence, foldable */
-.seq-layout { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 16px; align-items: start; }
-@media (max-width: 960px) { .seq-layout { grid-template-columns: 1fr; } }
+.seq-layout { display: grid; grid-template-columns: minmax(0, 1fr) 340px;   /* the picker moves under the sequence below 1180px, so the cards keep a readable width */
+  gap: 16px; align-items: start; }
+@media (max-width: 1180px) { .seq-layout { grid-template-columns: 1fr; } }
 #pool { position: sticky; top: 12px; max-height: calc(100vh - 24px); display: flex; flex-direction: column; }
-@media (max-width: 960px) { #pool { position: static; max-height: none; } }
+@media (max-width: 1180px) { #pool { position: static; max-height: none; } }
 #pool .toolbar { flex-direction: column; margin-bottom: 4px; }
 #pool .toolbar input, #pool .toolbar select { width: 100%; min-width: 0; max-width: 100%; flex: none; }
 #pool-list { overflow-y: auto; min-height: 0; max-height: 70vh; }
@@ -218,7 +231,7 @@ main.wide { display: block; }
 .seq-layout.folded #pool { padding: 8px 4px; align-items: center; }
 .seq-layout.folded #pool-body, .seq-layout.folded #pool h2 { display: none; }
 .seq-layout.folded #pool-toggle { writing-mode: vertical-rl; padding: 12px 6px; }
-@media (max-width: 960px) {
+@media (max-width: 1180px) {
   .seq-layout.folded { grid-template-columns: 1fr; }
   .seq-layout.folded #pool-toggle { writing-mode: horizontal-tb; padding: 4px 8px; }
 }
@@ -238,6 +251,7 @@ main.wide { display: block; }
   .credit strong { font-size: 10px; }
   .credit.total { background: none; color: inherit; padding: 0; }
   .credit.total small { color: var(--muted); }
+  .credit-bar { height: 6px; } .credit-legend { font-size: 9px; } .credit-legend strong { font-size: 10px; }
   #report-date { display: inline; }
   #report-completed { display: block; margin: 6px 0; }
   #report-completed ul { columns: 3; font-size: 9px; margin: 2px 0; padding-left: 12px; }
@@ -265,14 +279,14 @@ main.wide { display: block; }
   .term p { margin: 2px 0; }
   .term ul { font-size: 9px; padding-left: 12px; margin: 2px 0 0; }
   .seq-layout { display: block; }
-  .bar, .bar div, .chip, .course.done, .kind, .seq-card { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .bar, .bar div, .credit-bar, .credit-bar .seg, .credit-legend i, .chip, .course.done, .kind, .seq-card { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
 
 /* program chooser */
 .choose-title { margin: 1rem 0 .25rem; }
-.program-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1rem; margin-top: 1rem; }
+.program-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 1rem; margin-top: .5rem; }   /* auto-fill: a family with one card keeps the same card width */
 .program.current { outline: 2px solid var(--red, #e60028); }
-.program h3 { margin: 0 0 .25rem; color: var(--navy, #000054); }
+.program h4 { margin: 0 0 .25rem; font-size: 1.05rem; color: var(--navy, #000054); }
 .program button.choose { background: var(--red, #e60028); color: #fff; border: 0; border-radius: 4px; padding: .5rem .9rem; cursor: pointer; font: inherit; }
 .program button.choose:hover { filter: brightness(.92); }
 
@@ -322,8 +336,6 @@ main.wide { display: block; }
 .plan select.roleSel:hover { border-color: var(--navy, #000054); }
 .plan select.roleSel:focus { outline: none; border-color: var(--red, #e60028); box-shadow: 0 0 0 3px rgba(230, 0, 40, .18); }
 
-.credit em { font-style: normal; font-size: 12px; color: var(--muted); }
-.credit.total em { color: #fffc; }
 @media print { .credit em { font-size: 9px; } .credit.total em { color: var(--muted); } }
 
 /* form controls use the page font */
@@ -352,21 +364,21 @@ header h1 a.home-link:focus-visible { outline: 2px solid #fff; outline-offset: 3
 @media screen {
   header.has-menu { position: relative; }
   /* measuring pass: everything on one line, never painted */
-  header.has-menu.measuring { grid-template-columns: 340px max-content max-content max-content !important; }
+  header.has-menu.measuring { grid-template-columns: var(--title-w) max-content max-content max-content max-content !important; }
   header.has-menu.measuring > nav, header.has-menu.measuring > .actions { display: flex !important; flex-wrap: nowrap !important; flex-direction: row !important; }
   header.has-menu.measuring .menu-toggle { display: inline-flex !important; }
 
-  header.has-menu .menu-toggle { align-items: center; gap: 8px; align-self: center; min-height: 40px; padding: 6px 12px; font-weight: 600; }
+  header.has-menu .menu-toggle { align-items: center; gap: 8px; align-self: center; min-height: 34px; padding: 4px 12px; font-weight: 600; }
   header.has-menu.menu-open .menu-icon { box-shadow: none; transform: rotate(45deg); }
   header.has-menu.menu-open .menu-icon::after { content: ""; position: absolute; inset: 0; background: currentColor; transform: rotate(90deg); }
   header.has-menu > .actions > * { min-height: 36px; display: flex; align-items: center; justify-content: center; text-align: center; }
 
   /* wide: title, page links and buttons on one line */
-  header.has-menu.wide { grid-template-columns: 340px auto 1fr; }
+  header.has-menu.wide { grid-template-columns: var(--title-w) auto 1fr; }
   header.has-menu.wide > .actions { flex-wrap: nowrap; justify-self: end; }
 
   /* fold-actions: page links stay, the buttons drop down from the Menu button */
-  header.has-menu.fold-actions { grid-template-columns: 340px minmax(0, 1fr) auto; }
+  header.has-menu.fold-actions { grid-template-columns: var(--title-w) minmax(0, 1fr) auto; }
   header.has-menu.fold-actions .menu-toggle { display: inline-flex; justify-self: end; }
   header.has-menu.fold-actions > .actions { display: none; position: absolute; top: calc(100% - 4px); right: 20px; z-index: 20;
     flex-direction: column; align-items: stretch; gap: 8px; min-width: 230px; padding: 12px;
@@ -396,7 +408,7 @@ header h1 a.home-link:focus-visible { outline: 2px solid #fff; outline-offset: 3
   .card, #courses, #plan { padding: 12px clamp(12px, 3vw, 16px); }
   /* course rows: the plan / role dropdown moves under the course name */
   .course { grid-template-columns: auto minmax(0, 1fr); gap: 6px 10px; }
-  .course .plan { grid-column: 2; justify-items: start; }
+  .course .plan { grid-column: 2; justify-items: start; grid-template-columns: minmax(0, 1fr); min-width: 0; }   /* a long role name must not widen the row */
   .plan select, .roleSel { max-width: 100%; }
   /* search boxes and filters take the full width, one per line */
   .toolbar > input, .toolbar > select { flex: 1 1 100%; min-width: 0; max-width: 100%; }
@@ -424,7 +436,7 @@ header h1 a.home-link:focus-visible { outline: 2px solid #fff; outline-offset: 3
 nav a { white-space: nowrap; }
 /* without JavaScript (no Menu button) on medium screens: page links beside the title, action buttons on a second row */
 @media screen and (min-width: 1001px) and (max-width: 1599px) {
-  header:not(.has-menu) { grid-template-columns: 340px minmax(0, 1fr); }
+  header:not(.has-menu) { grid-template-columns: var(--title-w) minmax(0, 1fr); }
   header:not(.has-menu) .actions { grid-column: 1 / -1; justify-self: end; }
 }
 
@@ -434,9 +446,7 @@ html { scrollbar-gutter: stable; }
 .resizing *, .resizing *::before, .resizing *::after { transition: none !important; animation: none !important; }
 
 /* EN | VI language switch (added by i18n.js) under the app title */
-header > div:first-child { display: flex; flex-wrap: wrap; align-items: center; column-gap: 10px; }
-header > div:first-child > h1 { flex-basis: 100%; }
-.lang-switch { display: inline-flex; margin-top: 2px; border: 1px solid #fff6; border-radius: 6px; overflow: hidden; }
+.lang-switch { display: inline-flex; border: 1px solid #fff6; border-radius: 6px; overflow: hidden; }
 .lang-switch button { border: 0; border-radius: 0; padding: 1px 8px; font-size: 12px; font-weight: 600; line-height: 1.5; background: transparent; color: #fffc; }
 .lang-switch button + button { border-left: 1px solid #fff6; }
 .lang-switch button[aria-pressed="true"] { background: #fff; color: var(--navy); }
@@ -444,38 +454,307 @@ header > div:first-child > h1 { flex-basis: 100%; }
 .lang-switch button:focus-visible { outline: 2px solid #fff; outline-offset: -2px; }
 @media print { .lang-switch { display: none !important; } }
 
-/* Student bar on one line (screens wider than a phone): name, credit points and Total side by side.
-   As the screen narrows it gets more compact instead of wrapping: course counts move under their labels,
-   long labels break onto two short lines, then the "Student name" caption hides (the box keeps its placeholder). */
+/* Student bar on one line (screens wider than a phone): name, the credit bar and Total side by side.
+   As the frame narrows the bar simply gets shorter; the "Student name" and "Credit points" captions hide
+   (the box keeps its placeholder, the bar keeps its label for screen readers). */
 @media screen and (min-width: 701px) {
   .student-inner { flex-wrap: nowrap; gap: 0 20px; }
   #student label { display: flex; align-items: center; gap: 8px; flex: 0 1 auto; min-width: 0; white-space: nowrap; }
   #student input { width: clamp(150px, 16vw, 260px); min-width: 0; }
-  #credits { flex: 1 1 auto; justify-content: flex-end; gap: 0 16px; }
-  .credit-items { flex-wrap: nowrap; gap: 0 16px; }
-  .credit small { line-height: 1.2; }
-}
-@media screen and (min-width: 701px) and (max-width: 1499px) {
-  /* label and count stacked on the left, the number on the right */
-  .credit { display: inline-grid; grid-template-columns: auto auto; column-gap: 6px; align-items: center; }
-  .credit small { grid-column: 1; grid-row: 1; }
-  .credit em { grid-column: 1; grid-row: 2; font-size: 11px; line-height: 1.2; }
-  .credit strong { grid-column: 2; grid-row: 1 / span 2; }
-  .credit.total { padding: 3px 10px; }
+  .credit-meter { min-width: 220px; }
+  .credit.total { display: inline-grid; grid-template-columns: auto auto; column-gap: 8px; align-items: center; padding: 3px 10px; }
+  .credit.total small { grid-column: 1; grid-row: 1; line-height: 1.2; }
+  .credit.total em { grid-column: 1; grid-row: 2; font-size: 11px; line-height: 1.2; }
+  .credit.total strong { grid-column: 2; grid-row: 1 / span 2; }
 }
 @media screen and (min-width: 701px) and (max-width: 1199px) {
-  .credit-items .credit small { max-width: 11em; white-space: normal; }
   #student .label-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-  #student input { width: clamp(140px, 18vw, 200px); }
-  #credits, .credit-items { gap: 0 12px; }
-  .credit strong { font-size: 16px; }
+  #student input { width: clamp(130px, 16vw, 190px); }
+  .student-inner { gap: 0 14px; }
 }
-@media screen and (min-width: 701px) and (max-width: 899px) {
-  /* narrow frames such as an iframe in Canvas: the tightest one-line layout */
-  .student-inner { gap: 0 12px; padding-left: 12px; padding-right: 12px; }
+@media screen and (min-width: 701px) and (max-width: 999px) {
+  /* narrow frames such as an iframe in Canvas */
+  .student-inner { padding-left: 12px; padding-right: 12px; gap: 0 12px; }
   #credits .credits-title { display: none; }
-  #student input { width: clamp(120px, 17vw, 150px); padding: 5px 8px; }
-  .credit-items .credit small { max-width: 8.5em; font-size: 12px; }
-  .credit strong { font-size: 15px; }
-  #credits, .credit-items { gap: 0 10px; }
+  #student input { width: clamp(120px, 16vw, 150px); padding: 5px 8px; }
+  .credit-legend { gap: 0 10px; font-size: 11px; }
+  .credit-legend strong { font-size: 12px; }
+  .credit.total strong { font-size: 15px; }
 }
+#table td.hn { white-space: nowrap; color: var(--muted); }
+#table td.hn.none { text-align: center; }
+
+/* EN | VI sits in the top right corner: the last column of the header in every layout */
+header > .lang-switch { grid-row: 1; grid-column: -2 / -1; justify-self: end; align-self: center; }
+header:not(.has-menu) { grid-template-columns: minmax(0, 1fr) auto; }
+@media screen {
+  header.has-menu.wide { grid-template-columns: var(--title-w) auto 1fr auto; }
+  header.has-menu.fold-actions { grid-template-columns: var(--title-w) minmax(0, 1fr) auto auto; }
+  header.has-menu.fold-all { grid-template-columns: minmax(0, 1fr) auto auto; }
+  header.has-menu.fold-all > .lang-switch { align-self: start; margin-top: 6px; }      /* level with the Menu button */
+}
+
+/* Program code beside the page title, as a red badge */
+.program-badge { display: inline-block; vertical-align: 0.15em; margin-left: 8px; padding: 1px 8px; border-radius: 4px;
+  background: var(--red); color: #fff; font-family: Helvetica, Arial, sans-serif; font-size: 0.6em; font-weight: 700;
+  letter-spacing: .3px; line-height: 1.5; white-space: nowrap; }
+.program-badge:empty { display: none; }
+@media print { .program-badge { background: none; color: inherit; border: 1px solid currentColor; } }
+header h1 { line-height: 1.25; }
+@media screen and (max-width: 600px) { header h1 { font-size: 17px; } .program-badge { margin-left: 6px; } }
+
+/* Same header height on every page: one title line, and a first row of fixed height that every item fits in
+   (title, page links, action buttons, Menu button, EN | VI). A long title is cut with "…" instead of wrapping. */
+header { grid-template-rows: 40px; }
+header > div:first-child { min-width: 0; }
+header h1 { display: flex; align-items: center; min-width: 0; white-space: nowrap; }
+header h1 .page-title { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+header h1 .program-badge { flex: none; }
+header.has-menu.fold-all > .lang-switch { align-self: center; margin-top: 0; }
+header.has-menu.fold-all .menu-toggle { align-self: center; }
+header nav a, header .actions > * { max-height: 40px; }
+.page-intro { margin: 0 0 12px; }
+@media print { header { grid-template-rows: auto; } }
+
+/* ===================================================================================================
+   Liquid glass: translucent, blurred surfaces with a light edge highlight, over a soft backdrop tinted
+   with the RMIT navy and red. Colours stay the same; only the surfaces change. Screen only: print keeps
+   the plain look, and users who ask for less transparency get solid surfaces.
+   =================================================================================================== */
+@media screen {
+  :root {
+    --glass: rgba(255, 255, 255, .62);
+    --glass-strong: rgba(255, 255, 255, .78);
+    --glass-edge: rgba(255, 255, 255, .75);
+    --glass-blur: blur(18px) saturate(170%);
+    --glass-shadow: 0 1px 0 rgba(255, 255, 255, .9) inset, 0 0 0 1px rgba(0, 0, 84, .06), 0 8px 28px rgba(0, 0, 84, .10);
+    --navy-glass: rgba(0, 0, 84, .82);
+  }
+  body {
+    background:
+      radial-gradient(1100px 600px at 8% -10%, rgba(0, 0, 84, .16), transparent 60%),
+      radial-gradient(900px 520px at 100% 10%, rgba(230, 0, 40, .10), transparent 60%),
+      radial-gradient(1000px 700px at 50% 110%, rgba(61, 133, 198, .12), transparent 60%),
+      var(--bg);
+    background-attachment: fixed;
+  }
+
+  /* Header: deep navy glass with a specular top edge */
+  header {
+    position: relative; z-index: 20;
+    background: linear-gradient(180deg, rgba(40, 40, 140, .92), var(--navy-glass) 55%, rgba(0, 0, 60, .9));
+    -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
+    box-shadow: 0 1px 0 rgba(255, 255, 255, .22) inset, 0 -1px 0 rgba(0, 0, 0, .25) inset, 0 6px 24px rgba(0, 0, 84, .22);
+  }
+  header button, header .button, .menu-toggle {
+    border: 1px solid rgba(255, 255, 255, .28); border-radius: 999px;
+    background: linear-gradient(180deg, rgba(255, 255, 255, .22), rgba(255, 255, 255, .08));
+    box-shadow: 0 1px 0 rgba(255, 255, 255, .35) inset, 0 2px 8px rgba(0, 0, 0, .18);
+    transition: background .15s, box-shadow .15s, transform .1s;
+  }
+  header button:hover, header .button:hover, .menu-toggle:hover {
+    background: linear-gradient(180deg, rgba(255, 255, 255, .32), rgba(255, 255, 255, .14));
+  }
+  header button:active, .menu-toggle:active { transform: translateY(1px); }
+  header #print {
+    border-color: rgba(255, 160, 175, .6);
+    background: linear-gradient(180deg, rgba(255, 70, 100, .95), rgba(230, 0, 40, .92) 55%, rgba(190, 0, 32, .95));
+    box-shadow: 0 1px 0 rgba(255, 255, 255, .45) inset, 0 4px 14px rgba(230, 0, 40, .35);
+  }
+  header #print:hover { background: linear-gradient(180deg, rgba(255, 90, 118, .98), rgba(240, 10, 50, .95) 55%, rgba(200, 0, 36, .98)); }
+  nav a { border-radius: 999px; transition: background .15s; }
+  nav a:hover { background: rgba(255, 255, 255, .14); }
+  nav a.current { background: rgba(255, 255, 255, .16); box-shadow: 0 1px 0 rgba(255, 255, 255, .25) inset; }
+  .lang-switch {
+    border-color: rgba(255, 255, 255, .3); border-radius: 999px;
+    background: rgba(255, 255, 255, .08); box-shadow: 0 1px 0 rgba(255, 255, 255, .25) inset;
+  }
+  .lang-switch button { border-radius: 999px; box-shadow: none; background: transparent; }
+  .lang-switch button + button { border-left: 0; }
+  .lang-switch button[aria-pressed="true"] { background: #fff; box-shadow: 0 1px 4px rgba(0, 0, 0, .25); }
+  .program-badge {
+    background: linear-gradient(180deg, #ff3d5f, var(--red) 60%, #c4001f);
+    box-shadow: 0 1px 0 rgba(255, 255, 255, .45) inset, 0 2px 6px rgba(230, 0, 40, .35);
+  }
+  /* the folded menu panel */
+  header.has-menu.fold-actions > .actions {
+    background: rgba(0, 0, 84, .78); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
+    border-color: rgba(255, 255, 255, .2); border-radius: 0 0 16px 16px;
+  }
+  header.has-menu.fold-all > nav a { border-radius: 10px; }
+  header.has-menu.fold-all > nav a.current { background: rgba(255, 255, 255, .14); }
+
+  /* Cards and panes: frosted white glass */
+  .card, #courses, #plan {
+    background: var(--glass); border: 1px solid var(--glass-edge); border-radius: 16px;
+    -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
+    box-shadow: var(--glass-shadow);
+  }
+  .card.done { border-color: rgba(46, 125, 50, .55); box-shadow: 0 0 0 1px rgba(46, 125, 50, .45) inset, var(--glass-shadow); }
+  .card.program { transition: transform .15s, box-shadow .15s; }
+  .card.program:hover { transform: translateY(-2px); box-shadow: var(--glass-shadow), 0 14px 34px rgba(0, 0, 84, .14); }
+  .program.current { outline: 0; border-color: rgba(230, 0, 40, .55); box-shadow: 0 0 0 2px rgba(230, 0, 40, .6), var(--glass-shadow); }
+
+  /* Student bar: sticky glass, the page shows blurred through it while scrolling */
+  #student {
+    background: var(--glass-strong); border-bottom: 1px solid var(--glass-edge);
+    -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
+    box-shadow: 0 1px 0 rgba(255, 255, 255, .9) inset, 0 6px 20px rgba(0, 0, 84, .10);
+  }
+
+  /* Rows, fields and table headings */
+  .course { border-bottom-color: rgba(0, 0, 84, .08); border-radius: 10px; }
+  .course.done { background: rgba(46, 125, 50, .10); }
+  .toolbar input, .toolbar select, #student input, .uni input, .plan select:not(.roleSel) {
+    background-color: rgba(255, 255, 255, .7); border-color: rgba(0, 0, 84, .14); border-radius: 10px;
+    box-shadow: 0 1px 2px rgba(0, 0, 84, .06) inset;
+  }
+  .plan select:not(.roleSel):not(:disabled) { background-color: rgba(255, 247, 214, .8); }
+  #progress .card select, .roleSel, .plan select.roleSel { border-radius: 10px; background-color: rgba(255, 255, 255, .72); }
+  .roleSel, .plan select.roleSel { background-color: rgba(244, 247, 255, .8); }
+  #table th {
+    background: var(--navy-glass); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
+    box-shadow: 0 -1px 0 rgba(255, 255, 255, .15) inset;
+  }
+  #table th:first-child { border-top-left-radius: 10px; }
+  #table th:last-child { border-top-right-radius: 10px; }
+  .seq-card { box-shadow: 0 1px 0 rgba(255, 255, 255, .7) inset, 0 2px 8px rgba(0, 0, 84, .08); }
+}
+
+/* Solid surfaces when the browser cannot blur, or the user asks for less transparency */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  @media screen { :root { --glass: rgba(255, 255, 255, .94); --glass-strong: rgba(255, 255, 255, .97); --navy-glass: var(--navy); } }
+}
+@media screen and (prefers-reduced-transparency: reduce) {
+  :root { --glass: #fff; --glass-strong: #fff; --navy-glass: var(--navy); }
+  header { background: var(--navy); }
+}
+
+/* Sticky header: the head bar stays at the top while scrolling; the student bar, side panes, course pool and table
+   headings stick just below it. --head-h is the header height (set by nav.js; 60px is the fixed one-row height). */
+:root { --head-h: 60px; }
+@media screen {
+  html { scroll-padding-top: calc(var(--head-h) + 8px); }
+  header, header.has-menu { position: sticky; top: 0; z-index: 30; }   /* sticky also anchors the folded menu panel */
+  #student { top: var(--head-h); }
+  #progress, #plan { top: calc(var(--head-h) + var(--bar-h, 0px) + 12px); max-height: calc(100vh - var(--head-h) - var(--bar-h, 0px) - 24px); }
+  @media (min-width: 1181px) { #pool { top: calc(var(--head-h) + 12px); max-height: calc(100vh - var(--head-h) - 24px); } }   /* beside the sequence only */
+  /* an open full menu on a short screen scrolls inside the header instead of running off the bottom */
+  header.has-menu.fold-all.menu-open { max-height: 100vh; max-height: 100dvh; overflow-y: auto; }
+  /* Course tables: the table scrolls in its own box that fills the screen below the header, so the column headings
+     stay in view (and the box keeps its sideways scroll on narrow screens). */
+  .table-wrap { overflow: auto; max-height: calc(100vh - var(--head-h) - 48px); max-height: calc(100dvh - var(--head-h) - 48px);   /* 48px: room for the page padding below, so the box never slides under the header */
+    border-radius: 10px; overscroll-behavior: auto; scrollbar-width: thin; }
+  #table th { z-index: 2; }
+  #table th:first-child { z-index: 3; }
+}
+
+/* Fixed title column: the page links start at the same place on every page, whatever the page title.
+   Sized for the longest title plus its program badge (Vietnamese "Danh sách môn và lịch mở môn" + BH120VRI23),
+   in units of the title font so it scales with it; a longer title is cut with "…". */
+:root { --title-w: calc(20.6 * clamp(18px, 16px + 0.6vw, 22px)); }
+
+/* Compact course sequence: two-line cards and tight semester rows, so a whole 3-year program fits in one screen */
+.seq-year { margin-bottom: 8px; padding: 8px 12px; }
+.seq-year h2 { margin: 0 0 2px; font-size: 15px; }
+.seq-sem { grid-template-columns: 120px minmax(0, 1fr); gap: 8px; padding: 4px 0; align-items: center; }
+.seq-sem > div:first-child { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 6px; line-height: 1.25; }
+.seq-sem h3 { margin: 0; font-size: 13px; }
+.seq-sem .term-name { font-size: 12px; }
+.seq-sem > div:first-child .linkbtn { flex-basis: 100%; text-align: left; padding: 0; font-size: 11px; }
+.seq-sem > div:first-child small.warn { flex-basis: 100%; font-size: 11px; }
+.seq-cards { gap: 6px; }
+.seq-card { gap: 1px; padding: 4px 8px; border-radius: 6px; font-size: 12.5px; line-height: 1.3; min-width: 0; }
+.seq-card .sc-top { display: flex; align-items: center; gap: 6px; min-width: 0; white-space: nowrap; }
+.seq-card .sc-top strong { font-size: 12.5px; }
+.seq-card .sc-top .cp { color: var(--muted); }
+.seq-card .sc-top .off-line { margin-left: auto; font-size: 11px; }
+.seq-card .sc-top .kind { flex: none; font-size: 9px; padding: 0 5px; line-height: 1.6; }
+.seq-card .sc-name { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.seq-card.slot .sc-name { color: var(--muted); font-size: 11.5px; }
+.seq-card[data-slot] .sc-top { padding-right: 20px; }   /* room for the × button */
+.seq-card .x { top: 3px; right: 3px; width: 18px; height: 18px; line-height: 16px; font-size: 13px; }
+.seq-notes .hint { font-size: 12.5px; }
+.seq-controls { gap: 4px; margin-bottom: 8px; }
+.seq-controls select { padding: 4px 8px; }
+.legend { margin-bottom: 8px; }
+@media (max-width: 700px) {
+  .seq-sem { grid-template-columns: 1fr; gap: 4px; }
+  .seq-sem > div:first-child .linkbtn, .seq-sem > div:first-child small.warn { flex-basis: auto; }
+}
+@media print { .seq-card .sc-name { white-space: normal; } }
+.seq-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.seq-card { container: seqcard / inline-size; }
+.seq-card .sc-top strong { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.seq-card .off-short { display: none; font-weight: 700; }
+/* narrow cards: the status becomes ✓ / ✕ / ?, then the credits go (both stay in the tooltip) */
+@container seqcard (max-width: 260px) {
+  .sc-top .off-full { display: none; }
+  .sc-top .off-short { display: inline; }
+}
+@container seqcard (max-width: 190px) {
+  .sc-top .cp { display: none; }
+  .sc-top { gap: 4px; }
+}
+@media (max-width: 700px) { .seq-cards { grid-template-columns: minmax(0, 1fr); } }
+
+/* Readability pass on the compact sequence: larger text and more air, wider cards (narrower picker, smaller label
+   column), still about 750px for a 3-year program so it fits one screen below the sticky header. */
+@media (min-width: 1181px) { .seq-layout:not(.folded) { grid-template-columns: minmax(0, 1fr) 300px; gap: 14px; } }
+.seq-year { padding: 10px 14px; margin-bottom: 10px; }
+.seq-year h2 { font-size: 16px; margin: 0 0 4px; }
+.seq-sem { padding: 5px 0; }
+@media (min-width: 701px) { .seq-sem { grid-template-columns: 104px minmax(0, 1fr); gap: 10px; } }
+.seq-sem h3 { font-size: 14px; }
+.seq-sem .term-name { font-size: 13px; }
+.seq-sem > div:first-child .linkbtn { font-size: 12px; }
+.seq-cards { gap: 8px; }
+.seq-card { padding: 6px 10px; gap: 3px; font-size: 14px; line-height: 1.35; border-radius: 8px; }
+.seq-card .sc-top { gap: 8px; }
+.seq-card .sc-top strong { font-size: 14px; }
+.seq-card .sc-top .cp, .seq-card .sc-top .off-line { font-size: 12px; }
+.seq-card .sc-top .kind { font-size: 10px; padding: 1px 6px; }
+.seq-card.slot .sc-name { font-size: 12.5px; }
+@container seqcard (max-width: 280px) {
+  .sc-top .off-full { display: none; }
+  .sc-top .off-short { display: inline; }
+}
+@container seqcard (max-width: 215px) { .sc-top .cp { display: none; } }
+/* the course code never shrinks; a long kind badge (e.g. STEM FUTURE TECH) is cut instead */
+.seq-card .sc-top strong { flex: none; }
+.seq-card.slot .sc-top strong, .seq-card .sc-top strong.any { flex: 0 1 auto; }
+.seq-card .sc-top .kind { flex: 0 1 auto; min-width: 0; max-width: 9em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Program chooser: every card has the same rows (code, name, requirements, button, copy) and a subgrid lines them up
+   across the cards of a grid row, so names, descriptions and buttons start at the same height. */
+.program-grid { grid-auto-rows: auto; row-gap: 1rem; }
+.card.program { display: grid; grid-row: span 5; grid-template-rows: subgrid; row-gap: 6px; align-content: start; }
+.card.program > * { margin: 0; }
+.program .program-title { align-self: start; }
+.program .program-summary { align-self: start; }
+.program .program-go { display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-end; gap: 6px; padding-top: 4px; }
+.program .program-go .hint { margin: 0; }
+.program .program-copy:empty { display: block; }
+.program .copy { margin-top: 0; }
+@supports not (grid-template-rows: subgrid) {
+  .card.program { display: flex; flex-direction: column; }
+  .program .program-summary { flex: 1; }
+}
+/* the choose button: one width on every card (fits the longest label, "Tiếp tục với chương trình này"), centred */
+.program .program-go { align-items: center; text-align: center; }
+.program button.choose { width: min(100%, 16em); text-align: center; }
+.program .copy > summary { text-align: center; }
+
+/* Program families on the chooser page (BP162, BH120, BP094) */
+.program-family { margin-top: 1.25rem; }
+.program-family + .program-family { margin-top: 1.5rem; }
+.family-title { display: flex; align-items: baseline; gap: 10px; margin: 0; padding-bottom: 6px; font-size: 1.05rem; color: var(--navy);
+  border-bottom: 1px solid rgba(0, 0, 84, .12); }
+.family-code { padding: 1px 8px; border-radius: 6px; background: var(--navy); color: #fff; font-size: .9rem; letter-spacing: .3px; }
+
+/* Taller sequence cards: more padding, and the course name gets two lines (cut with "…" after that).
+   Every card keeps room for two lines, so the cards in a row stay the same height. */
+.seq-card { padding: 9px 12px; gap: 5px; }
+.seq-card .sc-name { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2;
+  min-height: calc(2 * 1.35em); }
+.seq-sem { padding: 6px 0; }

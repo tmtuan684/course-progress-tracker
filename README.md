@@ -1,10 +1,10 @@
-# SSET IT & SE & CS Study Plan (RMIT Saigon South: BP162VI23, BP162OPVI, BH120, BH120VRI23 and BP094)
+# SSET IT & SE & CS Study Plan (RMIT Vietnam: BP162VI23, BP162OPVI, BH120, BH120VRI23, BH120VH, BP094VRI and BP094VH)
 
 A small web app where a student ticks completed courses, sees progress toward the degree, and plans courses for upcoming semesters. It is plain HTML, CSS and JavaScript with no framework, no build step and no server. It does the same job as `Course_List.xlsx`, but handles course-selection rules that were awkward in Excel.
 
 ## Run it
 
-Keep the folder structure as it is and double-click `index.html` at the top (it opens the My progress page, which sends a new visitor to the program chooser). To share it with students, upload the site (everything except `tools/`, `data/source/` and `README.md`) to any static host (GitHub Pages, Netlify, a university web space). Link or embed (for example an iframe in Canvas) the top `index.html`; it keeps `?program=...`, so `index.html?program=BH120` still works.
+Keep the folder structure as it is and double-click `index.html` at the top (it opens the My progress page, which sends a new visitor to the program chooser). To share it with students, upload the site (everything except `tools/`, `data/source/`, `data/*.csv`, `data/schema.sql`, `data/course_planner.db` and `README.md`) to any static host (GitHub Pages, Netlify, a university web space). Link or embed (for example an iframe in Canvas) the top `index.html`; it keeps `?program=...`, so `index.html?program=BH120` still works.
 
 ## Folders
 
@@ -16,19 +16,27 @@ pages/                one folder per page: its HTML and its own script
   progress/           progress.html, progress.js     My progress
   courses/            courses.html, courses.js       Course list and offering
   sequence/           sequence.html, sequence.js     Course sequence
-  allcourses/         allcourses.html, allcourses.js All courses across programs
 shared/               used by every page
   css/style.css
   js/                 i18n-vi.js, i18n.js, nav.js, logic.js, ui.js
   fonts/, icons/
-data/                 data the pages load
-  programs/*.js       one file per program (adds itself to window.PROGRAMS)
-  equivalences.js     replaced / equivalent courses across programs
+data/                 the data, as CSV tables you edit (in Excel or any text editor)
+  programs.csv        programs
+  courses.csv         courses, shared by every program
+  offerings.csv       which term each course runs
+  specialty_groups.csv  the majors and minors of each program
+  specialties.csv     what each course is in each program (core, major, minor, program elective, university elective)
+  sequence.csv        recommended study order of each program
+  equivalences.csv    replaced / equivalent courses across programs
+  data.js             built from the CSV files by tools/build_data.py; the only data file the pages load
+  schema.sql          SQLite schema of the same data (for a future backend; not used by the app yet)
+  course_planner.db   SQLite database built by tools/build_sqlite.py
   source/             inputs for the generators (Excel lists, handbook text, CSV); not loaded by the site
-tools/                Python generators that rebuild data/*.js; not needed to run the site
+tools/build_data.py   turns the CSV tables into data/data.js; not needed to run the site
+tools/build_sqlite.py fills data/course_planner.db from schema.sql and the CSV tables
 ```
 
-Pages refer to everything with relative paths (`../../shared/...`, `../../data/...`, `../courses/courses.html`), so the site works from disk and from any sub-folder on a host. Run the generators from the project folder, for example `python3 -I tools/make_bp094.py data/programs/bp094.js`.
+Pages refer to everything with relative paths (`../../shared/...`, `../../data/...`, `../courses/courses.html`), so the site works from disk and from any sub-folder on a host. After editing a CSV file run `python -I tools/build_data.py` from the project folder (see "Data model" below).
 
 ## Files
 
@@ -37,7 +45,6 @@ Pages refer to everything with relative paths (`../../shared/...`, `../../data/.
 | `pages/progress/progress.html`, `progress.js` | My progress page: tick completed courses, plan terms, see progress and credit points. `progress.js` keeps the page's state and draws it; it contains no degree rules. |
 | `pages/courses/courses.html`, `courses.js` | Course list page: every course with its offering per term (read-only). |
 | `pages/sequence/sequence.html`, `sequence.js` | Course sequence page: the recommended order from semester 1 to 8, with completed courses highlighted from saved progress. |
-| `pages/allcourses/allcourses.html`, `allcourses.js` | All courses page: every course across the programs once, with the programs and roles that use it and its 2026 offering. |
 | `pages/programs/programs.html`, `programs.js` | The first page: the student chooses a program. Every other page redirects here until a program is chosen. |
 | `shared/css/style.css` | Appearance: RMIT colours (red `#e60028`, navy `#000054`) in `:root`, plus a compact print layout for the one-page PDF. |
 | `shared/fonts/` | The RMIT brand font Museo RMIT VN (Light 300, Medium 500, Bold 700, `.otf`), loaded by `@font-face` in `shared/css/style.css` and used for headings only; body text is Helvetica / Arial. |
@@ -46,11 +53,11 @@ Pages refer to everything with relative paths (`../../shared/...`, `../../data/.
 | `shared/js/nav.js` | Shared by the pages with a header menu. It measures the header and folds it only when it does not fit on one line: first the action buttons (PDF, export, import, restart) move into a **Menu** drop-down while the page links stay, then on narrower screens the page links move into the Menu too. Without JavaScript the header simply wraps. |
 | `shared/js/ui.js` | Shared by every page: small page helpers, course chips and filters, and reading/saving the student's progress in the browser. |
 | `shared/js/logic.js` | The degree rules as pure functions (no page code), so they can be tested in Node. |
-| `data/programs/*.js` | One data file per program (`bp162vi23.js`, `bp162opvi.js`, `bh120.js`, `bh120vri23.js`, `bp094.js`), each adding itself to `window.PROGRAMS`. |
-| `data/equivalences.js` | Built from `data/source/equivalences.csv` by `tools/make_equivalences.py`. |
-| `tools/make_data.py` | Regenerates `data/programs/bp162vi23.js` from `data/source/Course_List.xlsx` and the handbook text (needs `openpyxl`). |
-| `tools/make_opvi.py`, `make_bh120.py`, `make_bh120vri23.py`, `make_bp094.py` | Regenerate `data/programs/bp162opvi.js`, `bh120.js`, `bh120vri23.js` and `bp094.js` from the course lists written inside them. |
-| `tools/add_uni_electives.py` | Adds the University elective 1 to 4 placeholders to every `data/programs/*.js` (run after the generators). |
+| `data/*.csv` | The data tables (see "Data model" below). They are the only place to edit data. |
+| `data/data.js` | Built by `tools/build_data.py` from the CSV tables; defines `window.PROGRAMS` (one entry per program, in `programs.csv` order) and `window.EQUIVALENCES`. Do not edit it by hand. |
+| `tools/build_data.py` | Checks the CSV tables and writes `data/data.js`. Uses only the Python standard library. |
+| `data/schema.sql`, `tools/build_sqlite.py`, `data/course_planner.db` | The same data as a SQLite database (see "SQLite database" below). Not used by the app yet. |
+| `data/source/` | Reference material the data was first taken from (course list workbooks, handbook text of majors and minors). Not read by the app or the build script. |
 
 Every page loads, in this order: `shared/js/i18n-vi.js`, `shared/js/i18n.js`, `shared/js/nav.js`, the `data/` files, `shared/js/logic.js`, `shared/js/ui.js`, then its own script (the program chooser and All courses pages load fewer).
 
@@ -92,11 +99,11 @@ The header menu switches between **My progress** and **Course list**.
 
 ### Course list page
 
-Open **Course list** to browse all courses with their type, credits, majors/minors and a column per term showing Offered, Not offered or Cancelled. Search by code or name, filter by core, elective or a single major/minor, or show only courses offered in a chosen term. It does not change the student's progress. A **Prerequisites** column shows the enforced requisites we could confirm, and otherwise tells the student to check the RMIT Course Handbook (with a link). The handbook only flags that a course has a requisite and does not name it, and the RMIT course pages describe City-campus and older versions, so only clear cases are recorded. They come from `data/source/prerequisites.csv` (columns: `code`, `requisites`, `source`, `note`), which `make_data.py` reads into `data/programs/bp162vi23.js`. Paste the handbook's "Enforced Course Requisites" text into the `requisites` column (SGS codes), leave it empty when none are listed, and rerun `make_data.py`. A note containing the word "confirm" shows a "to confirm" tag.
+Open **Course list** to browse all courses with their type, credits, majors/minors and a column per term showing Offered, Not offered or Cancelled. Search by code or name, filter by core, elective or a single major/minor, or show only courses offered in a chosen term. It does not change the student's progress. A **Prerequisites** column shows the enforced requisites we could confirm, and otherwise tells the student to check the RMIT Course Handbook (with a link). The handbook only flags that a course has a requisite and does not name it, and the RMIT course pages describe City-campus and older versions, so only clear cases are recorded. They are the `prereq_text`, `prereq_source` and `prereq_note` columns of `data/courses.csv`, so every program that uses a course shows the same requisites. Paste the handbook's "Enforced Course Requisites" text into `prereq_text` (SGS codes), leave it empty when none are listed, and run `tools/build_data.py`. A note containing the word "confirm" shows a "to confirm" tag.
 
 ### Course sequence page
 
-Shows the program plan guide: each core course in its recommended semester, plus the eight open "Combination course" slots (filled in order as the student completes program options or university electives). The order lives in the `SEQUENCE` list in `tools/make_data.py` (copied from `ProgramStructure-BP162VI23.pdf`), which writes it into `data/programs/bp162vi23.js` as `sequence`. Prerequisites are not stored yet.
+Shows the program plan guide: each core course in its recommended semester, plus the eight open "Combination course" slots (filled in order as the student completes program options or university electives). The order lives in `data/sequence.csv` (for BP162VI23 copied from `ProgramStructure-BP162VI23.pdf`).
 
 The order is stable but the dates are flexible. The program data only knows relative semesters 1 to 8. The page converts them into real terms from a **Starting term** dropdown (three terms a year, via `Logic.termFor` in `logic.js`), and a student can add a **break** before any semester to push the rest back one term. The starting term and breaks are saved with the student's progress (`start` and `breaks`), so they come back on the next visit and travel with an exported file. Terms with no schedule data show "No schedule yet".
 
@@ -104,28 +111,80 @@ The page also has **Major**, **Minor 1** and **Minor 2** dropdowns. Choosing a m
 
 The **Pick courses** panel (right side, below on phones) lists every elective course with search and a filter (all, my major/minors, or one group). Click a course to select it; **Shift+click** selects a range and **Ctrl/Cmd+click** adds or removes one. Drag the selection onto a combination box, or press **Add to boxes**: the courses fill successive boxes, starting at the box you drop on or click (replacing what is there), otherwise the open boxes in order. A single course can still be dragged onto any combination box, or placed by clicking a box and pressing **Add** (with no box selected, Add uses the first open one). A **University elective** card can be added any number of times. The × on a box removes its course, and **Reset my choices** returns to the suggestions. Courses the student has already completed, and the university electives count from My progress, fill any boxes left open. Choosing a major or minors overrides the boxes: it clears earlier hand-picked courses and fills them with that group's courses (swap any afterwards). Hand-picked boxes are saved as `slots` (8 entries: empty = follow the suggestion, `none` = left empty, `UNI`, or a course code). A new intake needs no data change, only a different starting term.
 
-## Updating the data
+## Data model
 
-Majors and minors come from the handbook text. Each major or minor has its own file in `data/source/` (the `major-*.txt` and `minor-*.txt` files). To update one, paste the handbook page text into its file (the first line must read `Major: <name>` or `Minor: <name>`); the credit points, courses and 2026 teaching periods are read from it. The core courses and the offering schedule still come from `Course_List.xlsx`.
+The data is four main tables plus two small helper tables, all in `data/`. Each table is a CSV file with one header row; open it in Excel and save it as **CSV UTF-8**, or edit it as text.
 
-1. Update the files in `data/source/` (the `major-*.txt` and `minor-*.txt` files) and, if needed, `data/source/Course_List.xlsx`.
-2. From this folder run: `python3 -I tools/make_data.py data/source/Course_List.xlsx data/programs/bp162vi23.js`
-3. Refresh the page.
+| Table | One row per | Columns |
+|---|---|---|
+| `programs.csv` | program | `code`, `title`, `display_name` (shown in the header), `ruleset` (which graduation rule in `logic.js`: `electives8`, `streams`, `techoptions`, `cs`), `credits`, `max_uni_electives`, `terms` (space-separated), `option_name`, `handbook_url`, the `label_*` texts of the progress cards, `summary`, `sequence_note` |
+| `courses.csv` | course code, shared by every program | `code`, `name`, `credits`, `hanoi_code`, `code_to_confirm` (yes when the code is not final), `prereq_text`, `prereq_source`, `prereq_note` |
+| `offerings.csv` | course and term | `course`, `term` (for example 2026-3), `status`: `Yes`, `Yes - Online`, `Cancelled` or `No`. A course with no rows shows "No schedule yet" |
+| `specialties.csv` | role of a course in a program | `program`, `course`, `type`, `group`, `group_order`, `mandatory` (see below) |
+| `specialty_groups.csv` | major or minor of a program | `program`, `id` (for example `minor:cloud-computing`), `type` (`major` or `minor`), `name`, `need` (courses needed), `rule` (handbook wording), `cs_group` (yes for the CS majors/minors of BP094) |
+| `sequence.csv` | semester of a program's study plan | `program`, `year`, `semester`, `courses` (space-separated codes), `open` (number of free boxes), `slots` (box labels separated by `;`, `[stream]` marks a box filled from the student's major/minor/stream) |
+| `equivalences.csv` | replaced / equivalent course | see "Yearly changes" below |
 
-To add a planning term, add it to `planTerms` in `logic.js` and make sure the schedule sheet has a matching column. The first entry in `planTerms` is also what "offered next term" uses, so roll it forward each term.
+**Specialty types** (`specialties.csv`, column `type`). A course can have several rows in one program, for example COSC2174 in BP162VI23 is `core`, a member of `major:cyber-security` and of `minor:cyber-assurance`.
+
+| `type` | Meaning | `group` column |
+|---|---|---|
+| `core` | must be completed | `Core`, `Capstone` or `STEM Future Tech` (the label shown) |
+| `major`, `minor` | member of a major or minor | the `id` from `specialty_groups.csv`; `group_order` = its place in the handbook list (suggestions follow it); `mandatory` = yes if the major/minor requires it |
+| `program_elective` | in one of the program's option lists | the list: `it` and `general` (BP162OPVI), `tech` (BH120), `progopt` (BP094VRI) |
+| `university_elective` | one of the placeholder boxes `UELEC1` to `UELEC4` the student ticks for a course taken in another school | empty |
+
+A program's course list follows the order of its first row in `specialties.csv`.
+
+**Typical changes**
+
+- *New course:* add a row to `courses.csv`, then a row per role in `specialties.csv` for each program that uses it, and its terms to `offerings.csv`.
+- *New term's schedule:* add rows to `offerings.csv` and the term to `terms` in `programs.csv`; roll `planTerms` in `logic.js` forward (its first entry is what "offered next term" uses).
+- *New program or edition:* add a row to `programs.csv`, its majors/minors to `specialty_groups.csv`, its courses to `specialties.csv` (existing courses are reused, only new ones go into `courses.csv`), its study plan to `sequence.csv`, and rows for `UELEC1` to `UELEC4` as `university_elective`. Use an existing `ruleset`, or add a new rule set to `logic.js`.
+
+Then run, from the project folder:
+
+```
+python -I tools/build_data.py
+```
+
+It checks every row first (unknown program, course or major/minor, wrong type, a number that is not a number, a course listed twice) and writes `data/data.js` only when all is well; otherwise it lists each problem with its file and row. Refresh the page afterwards (Ctrl+F5 if the browser shows the old data).
 
 For a new academic year, also check:
-- `make_data.py` expects a sheet named "Offering Schedule 2026" with three term columns (E to G); change it if the sheet name or number of terms differs.
 - Saved progress is keyed by course code, so a renamed, recoded or removed course loses its tick. Keep a code map or ask students to export first.
 - Use a separate folder per cohort if program versions differ, and link the data files with `?v=2027` so browsers don't serve a cached copy.
 - Review the assumptions below, since the pathway rules are written in `logic.js`, not in the data.
+
+## SQLite database
+
+`data/course_planner.db` holds the same data as the CSV tables, as a SQLite database, ready for a future backend (shared data, admin screens, reports). The web app does not use it yet: the CSV tables stay the place to edit data, and the database is rebuilt from them:
+
+```
+python -I tools/build_sqlite.py
+```
+
+The schema is in `data/schema.sql`:
+
+| Table | Holds | Key |
+|---|---|---|
+| `program`, `program_term` | programs and the terms each plans with | `code`; `(program_code, term)` |
+| `course` | courses, shared by every program | `code` |
+| `offering` | a course run in a term, `status` Yes / Yes - Online / Cancelled / No | `(course_code, term)` |
+| `specialty_group` | majors and minors of a program | `(program_code, id)` |
+| `specialty` | what a course is in a program; `category` for core, `group_id` for major/minor, `option_list` for program electives | `id`; one row per role |
+| `sequence_semester`, `sequence_course`, `sequence_slot` | the recommended study order, its courses and its open boxes | `(program_code, semester[, position])` |
+| `equivalence` | replaced / equivalent courses | `id` |
+
+The database enforces the rules itself: foreign keys (a specialty must name an existing program, course and major/minor), allowed values (`type`, `status`, `ruleset`), one core row per course and program, and a trigger that keeps a `minor` row from pointing at a major. Connections must run `PRAGMA foreign_keys = ON;` for the foreign keys to apply (SQLite leaves them off by default).
+
+Views for reading: `v_program_course` (each course of a program with its roles on one line), `v_group_member` (members of each major/minor in handbook order), `v_course_usage` (which programs use a course, and as what) and `v_program_offering` (offerings of each program's courses). Open the file with any SQLite tool, for example DB Browser for SQLite or `sqlite3 data/course_planner.db`.
 
 ## Assumptions and limits
 
 - Elective credits are assumed to be 12 each (Studio core courses 24); university electives count 12 each (`uniCredits` in `logic.js`).
 - Offering data covers 2026-3 at Saigon South only. Later terms show "No schedule yet".
 - Majors and minors come from the handbook text in `data/source/` (the `major-*.txt` and `minor-*.txt` files). Courses the handbook lists with no 2026 sessions (for example Developing Blockchain Applications) show as not offered. Where the schedule file and the handbook disagree on terms (so far only Principles of Psychology), the schedule file is used.
-- The handbook says the Enterprise Systems Development minor is 36 credit points (3 courses), but every other minor is 48 and the degree needs 96 elective points, so `NEED_OVERRIDE` in `make_data.py` keeps it at 4 courses until that is confirmed. Remove that line to follow the handbook.
+- The handbook says the Enterprise Systems Development minor is 36 credit points (3 courses), but every other minor is 48 and the degree needs 96 elective points, so its `need` in `specialty_groups.csv` is 4 until that is confirmed. Change it to 3 to follow the handbook.
 - A core course is assumed not to count toward a minor. Change `electiveDone` in `logic.js` if the rule allows it.
 - Progress lives in each student's own browser; there are no accounts and no shared records.
 - Tested in headless Chromium only; not yet checked on phones or other browsers.
@@ -133,7 +192,7 @@ For a new academic year, also check:
 ## Ideas for extending it
 
 - A "target group" view listing the remaining courses of a chosen major or minor with their availability.
-- More terms and the Hanoi campus (change which code column `make_data.py` reads).
+- More terms and the Hanoi campus (`courses.csv` already has a `hanoi_code` column).
 - Automated tests for `logic.js` using Node (it exports `Logic` and `CONFIG`).
 
 
@@ -148,7 +207,7 @@ Each program file carries its own `ruleset`, labels, credit total, handbook link
 
 - `techoptions` (BH120, Bachelor of Engineering (Software Engineering)(Honours)): 26 core courses, 4 technical options from a list of 25, and 2 university electives, 384 credit points over four years (11 semesters). It has no majors or minors, so the sequence page hides those choices.
 
-To add another program, create `data/programs/<code>.js` the same way (copy `tools/make_opvi.py` and edit the lists), load it in the three page files and `programs.html`, and add its rule set to `logic.js` if it needs a new one.
+To add another program, add its rows to the CSV tables (see "Data model" above) and run `tools/build_data.py`; add its rule set to `logic.js` if it needs a new one.
 
 ### BP162OPVI assumptions to check
 
@@ -159,20 +218,23 @@ To add another program, create `data/programs/<code>.js` the same way (copy `too
 
 ### BH120 assumptions to check
 
-- The program code is written as `BH120`; use the handbook's full code (with its campus suffix) in `make_bh120.py` if it differs, which also fixes the handbook link.
+- The program code is written as `BH120`; use the handbook's full code (with its campus suffix) in `programs.csv` if it differs, and fix `handbook_url` there too.
 - No program plan guide was available, so the sequence is a suggestion (three courses a semester). Object-Oriented Programming has no teaching period in the handbook text.
 - Distributed Systems and Electronic Commerce and Enterprise Systems had no course code, so they use `DISTSYS-TBC` and `ECES-TBC`.
 - Technical options beyond four, and any university elective count above two, are not counted towards credit points.
 
 ### BH120VRI23 (new edition of BH120)
 
-Same 26 core courses count and 2 university electives, but the 4 technical options become 4 minor courses, taken from one minor or from any minors (so the app accepts any 4 minor courses). The minors are the 8 minors of BP162VI23, read from `data/programs/bp162vi23.js` by `tools/make_bh120vri23.py` (run `make_data.py` first when the minors change). A minor course that is a core course in this edition (for example Full Stack Development) is dropped from the minor, because a core course cannot count twice. The handbook says each minor's courses must be done in the listed order; the app shows suggestions in that order but does not enforce it. Majors are not offered, because the program summary lists only minors.
+Same 26 core courses count and 2 university electives, but the 4 technical options become 4 minor courses, taken from one minor or from any minors (so the app accepts any 4 minor courses). The minors are the 8 minors of BP162VI23, with their own rows in `specialty_groups.csv` and `specialties.csv` (change both programs when a minor changes). A minor course that is a core course in this edition (for example Full Stack Development) is dropped from the minor, because a core course cannot count twice. The handbook says each minor's courses must be done in the listed order; the app shows suggestions in that order but does not enforce it. Majors are not offered, because the program summary lists only minors.
 
 Assumptions: Software Requirements Engineering and Usability Engineering have no code in the handbook text (`SREQ-TBC`, `USABEN-TBC`); the sequence order is a suggestion; Digital Economy has no published course list in the handbook text, as in BP162VI23.
 
-### BP094 (Bachelor of Computer Science, Saigon South plan BP094VRI)
+### BP094VRI and BP094VH (Bachelor of Computer Science, Saigon South and Hanoi)
 
-Built by `tools/make_bp094.py` from the handbook program guide (`p5_code=BP094VRI`) and the RMIT Vietnam program page. Run `python3 -I tools/make_bp094.py data/programs/bp094.js`, then `python3 -I tools/add_uni_electives.py`. It uses the `cs` rule set: 13 core courses (180 credit points, including two 24-point studios), 1 Year Two **program option** (Software Engineering: Process and Tools, Artificial Intelligence or Machine Learning), and 8 combination courses, 288 credit points in total. The combinations are:
+BP094VRI was called BP094 in earlier versions; progress saved under BP094 moves to BP094VRI the next time the program chooser opens. BP094VH (Hanoi) has the core courses and sequence from its program plan guide; its majors, minors and program options have no Hanoi course lists yet.
+
+
+Taken from the handbook program guide (`p5_code=BP094VRI`) and the RMIT Vietnam program page. It uses the `cs` rule set: 13 core courses (180 credit points, including two 24-point studios), 1 Year Two **program option** (Software Engineering: Process and Tools, Artificial Intelligence or Machine Learning), and 8 combination courses, 288 credit points in total. The combinations are:
 
 1. 1 major (Advanced Computer Science, Cyber Security or Enterprise Systems Development).
 2. 1 CS minor + 1 more minor (a CS minor or Digital Economy / Entrepreneurship).
@@ -191,12 +253,12 @@ Assumptions to check:
 
 ## Yearly changes: replaced and equivalent courses
 
-Each edition is its own program file, so last year's students keep working on the old edition. Two things help with courses that change:
+Each edition is its own program (its own rows in the CSV tables), so last year's students keep working on the old edition. Two things help with courses that change:
 
 - **Copy progress to another edition.** On the program chooser, a program card shows "Copy my progress from another program" when another program has ticked courses. Courses with the same code match automatically; the rest match through the table below. The app lists every course it could not match before copying, and it never overwrites: ticks are added to what the target program already has.
-- **Equivalence table.** Edit `data/source/equivalences.csv` (columns `from_program,from_code,to_program,to_code,note`; lines starting with `#` are ignored) and run `python3 -I tools/make_equivalences.py data/equivalences.js`. A row between two different programs says "completed here counts as that there" when copying. A row where both programs are the same says the two courses are interchangeable inside that program, so completing `from_code` also counts for `to_code` in progress and credit points (add the row twice for two-way). The table is empty at the moment, because no real replacements have been confirmed.
+- **Equivalence table.** Edit `data/equivalences.csv` (columns `from_program,from_code,to_program,to_code,note`; lines starting with `#` are ignored) and run `python -I tools/build_data.py`. A row between two different programs says "completed here counts as that there" when copying. A row where both programs are the same says the two courses are interchangeable inside that program, so completing `from_code` also counts for `to_code` in progress and credit points (add the row twice for two-way). The table is empty at the moment, because no real replacements have been confirmed.
 
-New edition checklist: copy the previous edition's generator script, change the code and the lists, add the new file to the five `<script>` blocks (the four pages and `pages/programs/programs.html`, which load `data/programs/*.js`), add rows to `equivalences.csv` for renamed or recoded courses, and regenerate.
+New edition checklist: add the edition to the CSV tables (copy the previous edition's rows in `specialties.csv`, `specialty_groups.csv` and `sequence.csv` and change the program code and the courses), add rows to `equivalences.csv` for renamed or recoded courses, and run `tools/build_data.py`.
 
 ## Fresh start and saving on each student's browser
 
@@ -217,7 +279,7 @@ Each completed elective plays one **role** in the chosen path (for example "coun
 
 ## University electives
 
-University electives are courses from other schools, and the list changes, so each program has four placeholder courses, **University elective 1 to 4** (codes `UELEC1` to `UELEC4`, 12 credit points each). The student ticks one for each university elective taken; the number of ticked placeholders is the count the progress check, credit points and study paths use. The old typed number was removed; an older saved number is converted into ticked placeholders. They can also be placed in the sequence boxes like any other course. They have no offering data ("offered by other schools"). They are added by `tools/add_uni_electives.py`, which edits every `programs/*.js` file and can be run again safely; run it after the `make_*.py` scripts. Four is enough for every current path (the most any needs is four).
+University electives are courses from other schools, and the list changes, so each program has four placeholder courses, **University elective 1 to 4** (codes `UELEC1` to `UELEC4`, 12 credit points each). The student ticks one for each university elective taken; the number of ticked placeholders is the count the progress check, credit points and study paths use. The old typed number was removed; an older saved number is converted into ticked placeholders. They can also be placed in the sequence boxes like any other course. They have no offering data ("offered by other schools"). They are ordinary rows: `UELEC1` to `UELEC4` in `courses.csv`, and a `university_elective` row in `specialties.csv` for each program. Four is enough for every current path (the most any needs is four).
 
 ### Choosing a role for each course
 
@@ -227,4 +289,4 @@ Any completed non-core course can also be set to **Counts as University elective
 
 ### Manual data change: Further Programming in the Enterprise Systems Development minor
 
-On request, COSC2440 Further Programming was added (first in the list) to the Enterprise Systems Development minor in `data/programs/bp162vi23.js`, although the handbook text pasted for that minor did not list it; it is also a prerequisite of COSC2101, which is in the same minor. BH120VRI23 takes its minors from that file, so it has the change too. If `tools/make_data.py` is ever run again for BP162VI23, add the course to the minor there too, or the change will be lost.
+On request, COSC2440 Further Programming was added (first in the list) to the Enterprise Systems Development minor in the data (its rows in `specialties.csv` for BP162VI23 and BH120VRI23), although the handbook text pasted for that minor did not list it; it is also a prerequisite of COSC2101, which is in the same minor.

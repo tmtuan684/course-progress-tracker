@@ -38,10 +38,10 @@ function matches(c, filter, offered, q) {
 function render() {
   const q = $('#search').value.trim().toLowerCase();
   const list = data.courses.filter((c) => matches(c, $('#filter').value, $('#offered').value, q));
-  const head = `<thead><tr><th>${tr('Code')}</th><th>${tr('Course')}</th><th>${tr('Credits')}</th><th>${tr('Type')}</th><th>${tr('Majors / minors')}</th><th>${tr('Prerequisites')}</th>${
+  const head = `<thead><tr><th>${tr('Code')}</th><th>${tr('HN code')}</th><th>${tr('Course')}</th><th>${tr('Credits')}</th><th>${tr('Type')}</th><th>${tr('Majors / minors')}</th><th>${tr('Prerequisites')}</th>${
     data.terms.map((t) => `<th>${esc(t)}</th>`).join('')}</tr></thead>`;
   const body = list.map((c) => `<tr>
-    <td><strong>${esc(c.id)}</strong></td><td>${esc(c.name)}</td><td>${c.credits}</td>
+    <td><strong>${esc(c.id)}</strong></td><td class="hn${c.hn ? '' : ' none'}"${c.hn ? '' : ` title="${tr('No Hanoi code recorded')}"`}>${c.hn ? esc(c.hn) : '–'}</td><td>${esc(c.name)}</td><td>${c.credits}</td>
     <td>${c.required ? '<span class="chip req">' + esc(tr(c.category || 'Core')) + '</span>' : tr('Elective')}</td>
     <td>${groupChips(c, ' ')}</td>
     ${prereqCell(c)}
@@ -50,7 +50,8 @@ function render() {
   $('#count').textContent = tr('{n} of {total} courses (SGS offering)', { n: list.length, total: data.courses.length });
 }
 
-$('#program').textContent = tr(data.program);
+$('#program').textContent = data.code;          // red badge beside the page title; the full name shows on hover
+$('#program').title = tr(data.program);
 $('#filter').innerHTML = optionsHtml([['all', tr('All courses')], ['required', tr('Core courses')], ['elective', tr('Electives only')],
   ...groupFilterPairs(), ...listFilterPairs()]);
 $('#offered').innerHTML = optionsHtml([['any', tr('Offered in any term')], ...data.terms.map((t) => [t, tr('Offered in {term}', { term: t })])]);

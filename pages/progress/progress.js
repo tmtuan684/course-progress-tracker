@@ -71,20 +71,49 @@ function renderProgress() {
       <ul class="groups">${groupRows}</ul>
     </div>`;
 
-  // Credit points sit in the fixed bar beside the student name, so they stay visible while ticking.
+  drawCredits(ev);
+}
+
+// Credit points: one bar in the fixed student bar, filled by Core, program electives and university electives,
+// so it stays visible while ticking. Built once and then updated, so the segments slide instead of jumping.
+function drawCredits(ev) {
+  const box = $('#credits');
   const optionsName = tr({ electives8: 'Major / minor / program options', cs: 'Major / minor / program options', streams: 'IT, stream & general options',
     techoptions: data.groups.length ? 'Minor courses' : 'Technical options' }[data.ruleset] || 'Program options');
-  const count = (n) => `<em>${tr(n === 1 ? '{n} course' : '{n} courses', { n })}</em>`;     // completed courses of that type
-  const uniDone = ev.U;                                                 // placeholders ticked + courses counted as university electives
-  // the breakdown wraps onto more lines on a narrow screen; Total stays on the right
-  $('#credits').innerHTML = `
-    <span class="credits-title">${tr('Credit points')}</span>
-    <span class="credit-items">
-      <span class="credit"><small>${tr('Core')}</small><strong>${ev.credits.required}</strong>${count(ev.required.done)}</span>
-      <span class="credit"><small>${esc(optionsName)}</small><strong>${ev.credits.programOptions}</strong>${count(ev.D)}</span>
-      <span class="credit"><small>${tr('University electives')}</small><strong>${ev.credits.university}</strong>${count(uniDone)}</span>
-    </span>
-    <span class="credit total"><small>${tr('Total')}</small><strong>${ev.credits.total} / ${PROGRAM_CREDITS}</strong>${count(ev.required.done + ev.D + uniDone)}</span>`;
+  const parts = [
+    { key: 'core', label: tr('Core'), cp: ev.credits.required, n: ev.required.done },
+    { key: 'prog', label: tr('Program electives'), detail: optionsName, cp: ev.credits.programOptions, n: ev.D },
+    { key: 'uni', label: tr('University electives'), cp: ev.credits.university, n: ev.U },   // placeholders ticked + courses counted as university electives
+  ];
+  const total = ev.credits.total, courses = parts.reduce((t, x) => t + x.n, 0);
+  const courseCount = (n) => tr(n === 1 ? '{n} course' : '{n} courses', { n });
+  if (!box.querySelector('.credit-bar')) {
+    box.innerHTML = `
+      <span class="credits-title">${tr('Credit points')}</span>
+      <div class="credit-meter">
+        <div class="credit-bar" role="progressbar" aria-valuemin="0" aria-label="${esc(tr('Credit points'))}">
+          ${parts.map((x) => `<span class="seg ${x.key}"></span>`).join('')}
+        </div>
+        <ul class="credit-legend">
+          ${parts.map((x) => `<li class="${x.key}"><i aria-hidden="true"></i><span>${esc(x.label)}</span> <strong></strong></li>`).join('')}
+        </ul>
+      </div>
+      <span class="credit total"><small>${tr('Total')}</small><strong></strong><em></em></span>`;
+  }
+  const scale = Math.max(PROGRAM_CREDITS, total) || 1;
+  const tip = (x) => `${x.detail ? `${x.label} (${x.detail})` : x.label}: ${tr('{n} cp', { n: x.cp })}, ${courseCount(x.n)}`;
+  const bar = box.querySelector('.credit-bar');
+  bar.setAttribute('aria-valuemax', PROGRAM_CREDITS);
+  bar.setAttribute('aria-valuenow', total);
+  bar.setAttribute('aria-valuetext', `${total} / ${PROGRAM_CREDITS}. ` + parts.map(tip).join('; '));
+  for (const x of parts) {
+    const seg = box.querySelector(`.seg.${x.key}`), li = box.querySelector(`.credit-legend .${x.key}`);
+    seg.style.width = (x.cp / scale * 100) + '%';
+    seg.title = li.title = tip(x);
+    li.querySelector('strong').textContent = x.cp;
+  }
+  box.querySelector('.total strong').textContent = `${total} / ${PROGRAM_CREDITS}`;
+  box.querySelector('.total em').textContent = courseCount(courses);
 }
 
 // ---------- course list ----------
@@ -272,7 +301,8 @@ $('#reset').addEventListener('click', () => {
 // Side panes stick just below the fixed student bar, whose height changes when it wraps.
 new ResizeObserver(() => document.documentElement.style.setProperty('--bar-h', $('#student').offsetHeight + 'px'))
   .observe($('#student'));
-$('#program').textContent = tr(data.program);
+$('#program').textContent = data.code;          // red badge beside the page title; the full name shows on hover
+$('#program').title = tr(data.program);
 $('#name').value = state.name;
 $('#filter').innerHTML = optionsHtml(filterOptions());
 renderAll();

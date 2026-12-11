@@ -1,8 +1,8 @@
 // sequence.js - recommended course order, year 1 to year 3, with a picker for the combination boxes.
-// The order (semester 1 to 8) is fixed in the program file (data/programs/*.js). Starting term, breaks, major/minor choices and
+// The order (semester 1 to 8) is fixed in data/sequence.csv. Starting term, breaks, major/minor choices and
 // hand-picked courses are saved with the student's progress in the same localStorage entry (see ui.js).
 if (!Array.isArray(data.sequence)) {
-  document.querySelector('#sequence').innerHTML = `<p class="card warn">${tr('This page needs the course sequence in the program data. Replace data/programs/ with the latest version, or regenerate it with the tools/ scripts.')}</p>`;
+  document.querySelector('#sequence').innerHTML = `<p class="card warn">${tr('This page needs the course sequence of this program. Add its rows to data/sequence.csv and run tools/build_data.py.')}</p>`;
   throw new Error('program data has no sequence');
 }
 const SLOTS = SLOT_COUNT;
@@ -36,20 +36,25 @@ function startOptions() {
   return out;
 }
 
+// a status word, and a one-character version that narrow cards show instead (see .off-short in style.css)
+const offText = (full, short) => `<span class="off-full">${full}</span><span class="off-short" aria-hidden="true">${short}</span>`;
+
 function offeringLine(id, term) {
   const o = Logic.offering(data, id, term);
-  if (o === 'unscheduled') return `<small class="muted">${tr('No schedule yet for {term}', { term: esc(term) })}</small>`;
+  // short label on the card (the term is already beside the semester); the full sentence in the tooltip
+  if (o === 'unscheduled') return `<small class="muted off-line" title="${esc(tr('No schedule yet for {term}', { term }))}">${offText(tr('No schedule yet'), '?')}</small>`;
   const ok = o === 'yes';
-  return `<small class="${ok ? 'ok' : 'muted'}">${tr(ok ? 'offered {term}' : 'not offered {term}', { term: esc(term) })}</small>`;
+  return `<small class="${ok ? 'ok' : 'muted'} off-line" title="${esc(tr(ok ? 'offered {term}' : 'not offered {term}', { term }))}">${offText(tr(ok ? 'Offered' : 'Not offered'), ok ? '✓' : '✕')}</small>`;
 }
 
-// Inside of a course card: kind badge, code, name, credits (+ note) and whether it runs that term.
+// Inside of a course card, two compact lines: kind badge, code, credits and whether it runs that term; then the name.
+// The note (why it was suggested) and "completed" go in the tooltip, so every card has the same small height.
 function cardBody(c, kind, label, note, term, extra = '') {
   const done = state.done.includes(c.id);
-  return `<span class="kind ${kind}">${esc(label)}</span>${extra}
-    <strong>${esc(c.id)}</strong><span>${esc(c.name)}</span>
-    <small>${tr('{n} cp', { n: c.credits })}${note}${done ? ' - ' + tr('completed') : ''}</small>
-    ${done ? '' : offeringLine(c.id, term)}`;
+  const tip = `${c.id} ${c.name} - ${tr('{n} cp', { n: c.credits })}${note}${done ? ' - ' + tr('completed') : ''}`;
+  return `${extra}<div class="sc-top"><span class="kind ${kind}">${esc(label)}</span><strong>${esc(c.id)}</strong>
+    <small class="cp">${tr('{n} cp', { n: c.credits })}</small>${done ? `<small class="ok off-line" title="${esc(tr('completed'))}">${offText(tr('completed'), '✓')}</small>` : offeringLine(c.id, term)}</div>
+    <span class="sc-name" title="${esc(tip)}">${esc(c.name)}</span>`;
 }
 
 function courseCard(id, term) {
@@ -114,12 +119,13 @@ function slotCard(info, i, term) {
   }
   if (info.kind === 'uni') {
     return `<div class="seq-card suggest option ${info.done ? 'done' : ''} ${active === i ? 'active' : ''}" ${cls}>
-      <span class="kind option">${tr('University elective')}</span>${info.auto ? '' : x}
-      <strong>${tr('Any RMIT course')}</strong><span>${tr('Elective from another program')}</span>
-      <small>${info.done ? tr('completed') : tr('chosen by you')}</small></div>`;
+      ${info.auto ? '' : x}<div class="sc-top"><span class="kind option">${tr('University elective')}</span><strong class="any">${tr('Any RMIT course')}</strong>
+      <small class="${info.done ? 'ok ' : ''}off-line">${info.done ? offText(tr('completed'), '✓') : offText(tr('chosen by you'), '')}</small></div>
+      <span class="sc-name">${tr('Elective from another program')}</span></div>`;
   }
-  return `<div class="seq-card slot ${active === i ? 'active' : ''}" ${cls}><strong>${esc(tr(slotMeta[i].label || 'Combination course'))}</strong>
-    <span>${tr('Drag a course here, or click this box and press Add on a course')}</span><small>${active === i ? tr('selected') : tr('open')}</small></div>`;
+  const hint = tr('Drag a course here, or click this box and press Add on a course');
+  return `<div class="seq-card slot ${active === i ? 'active' : ''}" ${cls}><div class="sc-top"><strong>${esc(tr(slotMeta[i].label || 'Combination course'))}</strong>
+    <small class="off-line">${active === i ? tr('selected') : tr('open')}</small></div><span class="sc-name" title="${esc(hint)}">${hint}</span></div>`;
 }
 
 // ---------- render ----------
@@ -244,7 +250,8 @@ function choose() {
   updateSaved({ major, minors, slots }); drawChoices(); render();
 }
 
-$('#program').textContent = tr(data.program);
+$('#program').textContent = data.code;          // red badge beside the page title; the full name shows on hover
+$('#program').title = tr(data.program);
 // each swatch and its label stay together when the legend wraps on a narrow screen
 const legendItem = (cls, label) => `<span class="lg"><span class="sw ${cls}"></span>${esc(label)}</span>`;
 $('.legend').innerHTML = legendItem('core', L('core')) +

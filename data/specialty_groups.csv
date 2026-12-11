@@ -1,0 +1,53 @@
+﻿program,id,type,name,need,rule,cs_group
+BP162VI23,major:cyber-security,major,Cyber Security,8,Complete 96 credit points,
+BP162VI23,major:digital-innovation,major,Digital Innovation,8,Complete 96 credit points,
+BP162VI23,major:enterprise-systems-development,major,Enterprise Systems Development,8,Complete 96 credit points,
+BP162VI23,minor:ai-and-machine-learning,minor,AI & Machine Learning,4,Complete 48 credit points,
+BP162VI23,minor:cloud-computing,minor,Cloud Computing,4,Complete 48 credit points,
+BP162VI23,minor:creative-computing,minor,Creative Computing,4,Complete 48 credit points,
+BP162VI23,minor:cyber-assurance,minor,Cyber Assurance,4,Complete 48 credit points,
+BP162VI23,minor:data-science,minor,Data Science,4,Complete 48 credit points,
+BP162VI23,minor:digital-economy,minor,Digital Economy,4,Complete 48 credit points,
+BP162VI23,minor:enterprise-systems-development,minor,Enterprise Systems Development,4,Complete 36 credit points,
+BP162VI23,minor:entrepreneurship,minor,Entrepreneurship,4,Complete 48 credit points,
+BP162OPVI,minor:artificial-intelligence,minor,Artificial Intelligence,4,Complete 48 credit points (4 courses),
+BP162OPVI,minor:data-analytics,minor,Data Analytics,4,Complete 48 credit points (4 courses),
+BP162OPVI,minor:mobile-web-development,minor,Mobile & Web Development,4,Complete 48 credit points (4 courses),
+BP162OPVI,minor:cloud-technologies,minor,Cloud Technologies,4,Complete 48 credit points (4 courses),
+BP162OPVI,minor:devops,minor,DevOps,4,Complete 48 credit points (4 courses),
+BH120VRI23,minor:ai-and-machine-learning,minor,AI & Machine Learning,4,Complete 48 credit points,
+BH120VRI23,minor:cloud-computing,minor,Cloud Computing,4,Complete 48 credit points,
+BH120VRI23,minor:creative-computing,minor,Creative Computing,4,Complete 48 credit points,
+BH120VRI23,minor:cyber-assurance,minor,Cyber Assurance,4,Complete 48 credit points,
+BH120VRI23,minor:data-science,minor,Data Science,4,Complete 48 credit points,
+BH120VRI23,minor:digital-economy,minor,Digital Economy,4,Complete 48 credit points,
+BH120VRI23,minor:enterprise-systems-development,minor,Enterprise Systems Development,4,Complete 36 credit points,
+BH120VRI23,minor:entrepreneurship,minor,Entrepreneurship,4,Complete 48 credit points,
+BP094VRI,major:advanced-computer-science,major,Advanced Computer Science,8,Complete 96 credit points,yes
+BP094VRI,major:cyber-security,major,Cyber Security,8,Complete 96 credit points,yes
+BP094VRI,major:enterprise-systems-development,major,Enterprise Systems Development,8,Complete 96 credit points,yes
+BP094VRI,minor:ai-and-machine-learning,minor,AI & Machine Learning,4,Complete 48 credit points,yes
+BP094VRI,minor:cloud-computing,minor,Cloud Computing,4,Complete 48 credit points,yes
+BP094VRI,minor:creative-computing,minor,Creative Computing,4,Complete 48 credit points,yes
+BP094VRI,minor:cyber-assurance,minor,Cyber Assurance,4,Complete 48 credit points,yes
+BP094VRI,minor:data-science,minor,Data Science,4,Complete 48 credit points,yes
+BP094VRI,minor:enterprise-systems-development,minor,Enterprise Systems Development,4,Complete 48 credit points,yes
+BP094VRI,minor:digital-economy,minor,Digital Economy,4,Complete 48 credit points,
+BP094VRI,minor:entrepreneurship,minor,Entrepreneurship,4,Complete 48 credit points,
+BH120VH,minor:ai-and-machine-learning,minor,AI & Machine Learning,4,Complete 48 credit points,
+BH120VH,minor:cloud-computing,minor,Cloud Computing,4,Complete 48 credit points,
+BH120VH,minor:creative-computing,minor,Creative Computing,4,Complete 48 credit points,
+BH120VH,minor:cyber-assurance,minor,Cyber Assurance,4,Complete 48 credit points,
+BH120VH,minor:data-science,minor,Data Science,4,Complete 48 credit points,
+BH120VH,minor:enterprise-systems-development,minor,Enterprise Systems Development,4,Complete 48 credit points,
+BH120VH,minor:entrepreneurship,minor,Entrepreneurship,4,Complete 48 credit points,
+BP094VH,major:advanced-computer-science,major,Advanced Computer Science,8,Complete 96 credit points,yes
+BP094VH,major:cyber-security,major,Cyber Security,8,Complete 96 credit points,yes
+BP094VH,major:enterprise-systems-development,major,Enterprise Systems Development,8,Complete 96 credit points,yes
+BP094VH,minor:ai-and-machine-learning,minor,AI & Machine Learning,4,Complete 48 credit points,yes
+BP094VH,minor:cloud-computing,minor,Cloud Computing,4,Complete 48 credit points,yes
+BP094VH,minor:creative-computing,minor,Creative Computing,4,Complete 48 credit points,yes
+BP094VH,minor:cyber-assurance,minor,Cyber Assurance,4,Complete 48 credit points,yes
+BP094VH,minor:data-science,minor,Data Science,4,Complete 48 credit points,yes
+BP094VH,minor:enterprise-systems-development,minor,Enterprise Systems Development,4,Complete 48 credit points,yes
+BP094VH,minor:entrepreneurship,minor,Entrepreneurship,4,Complete 48 credit points,
