@@ -773,3 +773,29 @@ button.link { border: 0; background: none; padding: 0; color: var(--navy); text-
 .tr-layout.with-pdf #trTable th { white-space: normal; }
 .tr-layout.with-pdf #trTable th, .tr-layout.with-pdf #trTable td { padding-left: 6px; padding-right: 6px; }
 .tr-layout.with-pdf #trTable { font-size: .92rem; }
+
+/* Header page links with icons (nav.js). wide / fold-actions: words only, the title is cut with "…" when short of room.
+   icons (tablet up to small laptop): icons only, the name shows in a tooltip on hover or keyboard focus.
+   fold-all (phones): icon and name in the Menu list. */
+.nav-icon { display: none; width: 20px; height: 20px; flex: none; }
+header nav a { display: inline-flex; align-items: center; gap: 8px; }
+@media screen {
+  header.has-menu.wide { grid-template-columns: minmax(0, max-content) auto 1fr auto; }
+  header.has-menu.fold-actions, header.has-menu.icons { grid-template-columns: minmax(0, max-content) auto 1fr auto; }
+  header.has-menu.icons .menu-toggle { display: inline-flex; justify-self: end; }
+  header.has-menu.icons.no-actions .menu-toggle { display: none; }
+  header.has-menu.icons > .actions { display: none; position: absolute; top: calc(100% - 4px); right: 20px; z-index: 20;
+    flex-direction: column; align-items: stretch; gap: 8px; min-width: 230px; padding: 12px;
+    background: var(--navy); border: 1px solid #fff3; border-top: 0; border-radius: 0 0 10px 10px; box-shadow: 0 10px 24px #0004; }
+  header.has-menu.icons.menu-open > .actions { display: flex; }
+  header.has-menu.icons > nav { gap: 2px; }
+  header.has-menu.icons > nav a { position: relative; padding: 7px 10px; }
+  header.has-menu.icons .nav-icon, header.has-menu.fold-all .nav-icon { display: block; }
+  header.has-menu.icons .nav-label { position: absolute; top: calc(100% + 8px); left: 50%; transform: translateX(-50%); z-index: 40;
+    padding: 4px 9px; border-radius: 5px; background: #fff; color: var(--navy); font-size: 13px; font-weight: 600; white-space: nowrap;
+    box-shadow: 0 4px 14px #0003; opacity: 0; pointer-events: none; transition: opacity .12s; }
+  header.has-menu.icons .nav-label::before { content: ""; position: absolute; bottom: 100%; left: 50%; margin-left: -5px;
+    border: 5px solid transparent; border-bottom-color: #fff; }
+  header.has-menu.icons > nav a:hover .nav-label, header.has-menu.icons > nav a:focus-visible .nav-label { opacity: 1; }
+  header.has-menu.fold-all > nav a { gap: 10px; }
+}
