@@ -1094,3 +1094,21 @@ header nav a { display: inline-flex; align-items: center; gap: 8px; }
 .seq-name input { width: 220px; max-width: 100%; padding: 6px 8px; border: 1px solid #c9cfda; border-radius: 6px; font: inherit; margin-left: 6px; }
 .seq-name input:focus { outline: 2px solid var(--navy); outline-offset: 1px; }
 @media (max-width: 700px) { .seq-name input { width: 100%; margin-left: 0; } }
+
+/* Course sequence: the thought-bubble button with the notes about the chosen major / minors, and how many there are */
+.note-tip[hidden] { display: none; }
+.ctl-row > .note-tip { align-self: center; }
+.info-btn.note-btn { position: relative; width: 34px; height: 28px; border-radius: 13px; color: var(--navy); background: #fff; }
+.info-btn.note-btn svg { display: block; }
+.info-btn.note-btn:hover, .info-btn.note-btn[aria-expanded="true"] { background: var(--navy); color: #fff; }
+.note-count { position: absolute; top: -7px; right: -8px; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 9px; background: var(--red); color: #fff;
+  font: 700 10.5px/17px Helvetica, Arial, sans-serif; text-align: center; box-shadow: 0 0 0 2px #fff; }
+.note-pop .note-title { display: block; margin: 0 0 6px; color: var(--navy); font-size: 13px; }
+.note-pop .info-p { position: relative; padding-left: 14px; }
+.note-pop .info-p::before { content: ""; position: absolute; left: 2px; top: .55em; width: 6px; height: 6px; border-radius: 50%; background: var(--red); }
+.info-btn.note-btn.fresh { animation: note-glow 1.6s ease-out 1; }
+@keyframes note-glow { 0% { box-shadow: 0 0 0 0 rgba(230, 0, 40, .55); } 70% { box-shadow: 0 0 0 10px rgba(230, 0, 40, 0); } 100% { box-shadow: none; } }
+@media (prefers-reduced-motion: reduce) { .info-btn.note-btn.fresh { animation: none; } }
+
+.ctl-tips { display: inline-flex; align-items: center; gap: 10px; align-self: center; }
+@media (max-width: 700px) { .ctl-tips { align-self: flex-start; } }

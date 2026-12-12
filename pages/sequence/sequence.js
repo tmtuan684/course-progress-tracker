@@ -130,6 +130,7 @@ function slotCard(info, i, term) {
 
 // ---------- render ----------
 let lastResolved = null;
+let lastNotes = '';                          // notes shown in the thought-bubble button last time
 
 function render() {
   const ev = Logic.evaluate(data, state);
@@ -165,8 +166,19 @@ function render() {
   $('#summary').textContent = tr('{a} of {b} core courses completed; {c} of {d} boxes filled. Planned finish: {e}.',
     { a: ev.required.done, b: ev.required.total, c: filled, d: SLOTS, e: last });
   // only notes about the current choice show on the page; the general instructions are in the (i) beside the choice
-  $('#pick-note').textContent = res.notes.join(' ');
-  $('#pick-note').hidden = !res.notes.length;
+  // notes about the current choice (for example "Cyber Security lists 10 courses; 8 are suggested…") wait in the
+  // thought-bubble button beside the choice, with their count; the page keeps #pick-note for messages about the last action
+  const noteText = res.notes.join('|');
+  $('#noteList').innerHTML = res.notes.map((n) => `<span class="info-p">${esc(n)}</span>`).join('');
+  $('#noteCount').textContent = res.notes.length || '';
+  $('#noteTip').hidden = !res.notes.length;
+  if (noteText && noteText !== lastNotes) {          // new notes: the button glows briefly so they are noticed
+    const b = $('#noteTip .note-btn');
+    b.classList.remove('fresh'); void b.offsetWidth; b.classList.add('fresh');
+  }
+  lastNotes = noteText;
+  $('#pick-note').textContent = '';
+  $('#pick-note').hidden = true;
   renderPool(placedSem);
 }
 
@@ -216,7 +228,7 @@ function placeMany(ids, idx) {
   const targets = idx >= 0
     ? ids.map((_, k) => idx + k).filter((n) => n < SLOTS)
     : lastResolved.map((o, n) => (o.kind === 'open' ? n : -1)).filter((n) => n >= 0).slice(0, ids.length);
-  if (!targets.length) { $('#pick-note').textContent = tr('All combination boxes are full. Remove one with the × button, or drop the course onto a box to replace it.'); return; }
+  if (!targets.length) { sayNow(tr('All combination boxes are full. Remove one with the × button, or drop the course onto a box to replace it.')); return; }
   const used = ids.slice(0, targets.length);
   used.forEach((id) => {
     if (id === 'UNI') return;
@@ -226,8 +238,10 @@ function placeMany(ids, idx) {
   used.forEach((id, k) => { slots[targets[k]] = id; });
   active = -1; picked.clear(); anchor = null;
   updateSaved({ slots }); render();
-  if (used.length < ids.length) $('#pick-note').textContent = tr('{n} selected course(s) did not fit in the remaining boxes.', { n: ids.length - used.length });
+  if (used.length < ids.length) sayNow(tr('{n} selected course(s) did not fit in the remaining boxes.', { n: ids.length - used.length }));
 }
+// a message about what the student just did: shown on the page at once (cleared by the next redraw)
+function sayNow(text) { $('#pick-note').textContent = text; $('#pick-note').hidden = false; }
 const place = (id, idx) => placeMany([id], idx);
 
 // ---------- controls ----------

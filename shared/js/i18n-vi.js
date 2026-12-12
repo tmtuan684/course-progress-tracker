@@ -86,6 +86,7 @@ window.I18N_VI = {
   'Breaks before semester': 'Nghỉ trước học kỳ',
   'Download PDF': 'Tải PDF',
   'Download Excel (CSV)': 'Tải Excel (CSV)',
+  'Notes about your choice': 'Ghi chú về lựa chọn của bạn',
   'Option list': 'Danh sách môn tự chọn',
   'Group colour (cluster) · size = number of links': 'Màu theo nhóm (cụm) · kích thước = số liên kết',
   'Prerequisite → next course': 'Môn tiên quyết → môn tiếp theo',
