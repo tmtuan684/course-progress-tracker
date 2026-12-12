@@ -959,3 +959,27 @@ header nav a { display: inline-flex; align-items: center; gap: 8px; }
 .legend .lg.slot { background: #fff; border: 2px dashed var(--red); border-left-width: 6px; font-weight: 400; color: var(--muted); }
 .legend .lg.done { background: #d9f0d0; border-color: #7bb866; border-left-color: #7bb866; }
 @media print { .legend .lg { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
+
+/* Course map (circle): the name over a course dot or group on hover / focus */
+.graph-tip { position: fixed; z-index: 60; max-width: min(320px, calc(100vw - 16px)); padding: 6px 10px; border-radius: 6px;
+  background: var(--navy); color: #fff; font: 13px/1.4 "Helvetica Neue", Helvetica, Arial, sans-serif; box-shadow: 0 6px 18px #0003; pointer-events: none; }
+.graph-tip[hidden] { display: none; }
+.graph-tip strong { margin-right: 4px; }
+.graph-tip small { display: block; opacity: .85; font-size: 11.5px; }
+.graph-tip .ok { color: #9be39b; font-weight: 700; }
+#graph .n-course text.code { pointer-events: auto; cursor: pointer; }   /* hovering the code shows the name too */
+
+/* the course map tooltip as frosted glass: the map stays visible through it */
+.graph-tip { background: rgba(255, 255, 255, .55); color: var(--navy); border: 1px solid rgba(255, 255, 255, .8);
+  -webkit-backdrop-filter: blur(10px) saturate(1.5); backdrop-filter: blur(10px) saturate(1.5);
+  box-shadow: 0 8px 24px rgba(0, 0, 84, .18), inset 0 1px 0 rgba(255, 255, 255, .9); border-radius: 10px; padding: 7px 12px; }
+.graph-tip small { color: #3d4560; opacity: 1; }
+.graph-tip .ok { color: var(--ok); }
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .graph-tip { background: rgba(255, 255, 255, .96); } }
+
+/* the course map tooltip fades and zooms in, and out again (no motion for people who ask for less) */
+.graph-tip { display: block; opacity: 0; visibility: hidden; transform: scale(.88);
+  transition: opacity .22s ease, transform .26s cubic-bezier(.2, .8, .3, 1.1), visibility 0s linear .26s; }
+.graph-tip.show { opacity: 1; visibility: visible; transform: scale(1);
+  transition: opacity .22s ease, transform .26s cubic-bezier(.2, .8, .3, 1.1), visibility 0s; }
+@media (prefers-reduced-motion: reduce) { .graph-tip, .graph-tip.show { transform: none; transition: opacity .12s linear, visibility 0s; } }

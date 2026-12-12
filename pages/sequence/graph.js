@@ -246,9 +246,8 @@
       return `M${x1.toFixed(1)} ${y1.toFixed(1)}Q${qx.toFixed(1)} ${qy.toFixed(1)} ${x2.toFixed(1)} ${y2.toFixed(1)}`;
     };
     const node = (g, key, cls, title) => {
-      const el = svgEl('g', { class: 'node ' + cls, 'data-key': key, tabindex: '0', role: 'button', 'aria-label': title }, g);
-      svgEl('title', {}, el).textContent = title;
-      return el;
+      // no <title> here: the circle shows its own label at once on hover or focus (see the tooltip below)
+      return svgEl('g', { class: 'node ' + cls, 'data-key': key, tabindex: '0', role: 'button', 'aria-label': title, 'data-tip': title }, g);
     };
     const PROG_R = 48, DOT_R = rIn - 46;
     sectors.forEach((s, i) => {
@@ -405,4 +404,63 @@
   document.addEventListener('course-choice', () => { if (!ready) return; selected = null; showOptions(); draw(); });
   // ticks changed on another page: redraw the ✓ marks
   window.addEventListener('storage', (e) => { if (ready && e.key === STORAGE_KEY) draw(); });
+
+  // ---------- circle layout: the course name (or group name) over a dot as soon as the pointer or keyboard is on it ----------
+  const tip = document.createElement('div');
+  tip.className = 'graph-tip';
+  tip.setAttribute('role', 'tooltip');
+  document.body.appendChild(tip);
+  // shown and hidden with a short fade and zoom (style.css: .graph-tip.show); the key of the item it describes
+  let tipFor = null;
+  const hideTip = () => { tip.classList.remove('show'); tipFor = null; };
+  function showTip(n) {
+    if (!n || !n.dataset.tip) { hideTip(); return; }
+    if (tipFor === n.dataset.key) return;               // still on the same item
+    tipFor = n.dataset.key;
+    const key = n.dataset.key;
+    if (key.startsWith('c:')) {
+      const c = courseById[key.slice(2)];
+      const done = n.classList.contains('done');
+      tip.innerHTML = `<strong>${esc(c.id)}</strong> ${esc(c.name)}<small>${c.credits} ${tr('cp')} · ${c.required ? tr('core') : tr('elective')}${done ? ` · <span class="ok">✓ ${tr('Completed')}</span>` : ''}</small>`;
+    } else tip.textContent = n.dataset.tip;
+    // Placed outside the circle, beyond the course code (or the group's arc), along the line from the centre of the map
+    // through the item, so it does not cover the map itself.
+    const t = { width: tip.offsetWidth, height: tip.offsetHeight }, s = graphSvg.getBoundingClientRect();   // offset sizes: not shrunk by the zoom
+    const cx = s.left + s.width / 2, cy = s.top + s.height / 2;
+    const r = n.getBoundingClientRect();               // the dot and its code together
+    const mx = r.left + r.width / 2, my = r.top + r.height / 2;
+    let dx = mx - cx, dy = my - cy;
+    const len = Math.hypot(dx, dy) || 1;
+    dx /= len; dy /= len;
+    const GAP = 16;
+    const W = document.documentElement.clientWidth, H = document.documentElement.clientHeight;
+    // places to try: right, left, above and below the item (the dot and its code). Each is kept inside the window;
+    // the one that does not cover the item and lies farthest from the middle of the map wins, so the map stays clear.
+    const spots = n.dataset.key === 'p'
+      ? [[mx - t.width / 2, r.bottom + GAP], [mx - t.width / 2, r.top - GAP - t.height]]
+      : [[r.right + GAP, my - t.height / 2], [r.left - GAP - t.width, my - t.height / 2],
+         [mx - t.width / 2 + dx * 30, r.top - GAP - t.height], [mx - t.width / 2 + dx * 30, r.bottom + GAP]];
+    let best = null;
+    spots.forEach(([px, py]) => {
+      const x0 = Math.max(8, Math.min(px, W - t.width - 8)), y0 = Math.max(8, Math.min(py, H - t.height - 8));
+      const covers = x0 < r.right + 4 && x0 + t.width > r.left - 4 && y0 < r.bottom + 4 && y0 + t.height > r.top - 4;
+      const nx = Math.max(x0, Math.min(cx, x0 + t.width)), ny = Math.max(y0, Math.min(cy, y0 + t.height));
+      const score = Math.hypot(nx - cx, ny - cy) - (covers ? 1e6 : 0);
+      if (!best || score > best.score) best = { x: x0, y: y0, score };
+    });
+    const { x, y } = best;
+    tip.style.left = x + 'px'; tip.style.top = y + 'px';
+    // grow out of the side that faces the item, and start again for each new item
+    const ox = Math.max(0, Math.min(100, ((mx - x) / t.width) * 100)), oy = Math.max(0, Math.min(100, ((my - y) / t.height) * 100));
+    tip.style.transformOrigin = `${ox.toFixed(0)}% ${oy.toFixed(0)}%`;
+    tip.classList.remove('show');
+    void tip.offsetWidth;                                // restart the transition
+    tip.classList.add('show');
+  }
+  const graphSvg = document.querySelector('#graph');
+  graphSvg.addEventListener('mouseover', (e) => showTip(e.target.closest('#graph.circle .node')));
+  graphSvg.addEventListener('mouseleave', hideTip);
+  graphSvg.addEventListener('focusin', (e) => showTip(e.target.closest('#graph.circle .node')));
+  graphSvg.addEventListener('focusout', hideTip);
+  window.addEventListener('scroll', hideTip, true);
 })();
