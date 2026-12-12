@@ -159,9 +159,9 @@ function render() {
   const last = Logic.termFor(start, SEMESTERS, breaks);
   $('#summary').textContent = tr('{a} of {b} core courses completed; {c} of {d} boxes filled. Planned finish: {e}.',
     { a: ev.required.done, b: ev.required.total, c: filled, d: SLOTS, e: last });
-  $('#pick-note').textContent = res.notes.join(' ') || (res.hasSug
-    ? tr('Suggested courses follow the group\'s own listing order, mandatory ones first. Prerequisites are not checked.')
-    : tr('Pick a major or minors to get suggestions, or fill the boxes yourself from the course picker.'));
+  // only notes about the current choice show on the page; the general instructions are in the (i) beside the choice
+  $('#pick-note').textContent = res.notes.join(' ');
+  $('#pick-note').hidden = !res.notes.length;
   renderPool(placedSem);
 }
 
@@ -198,7 +198,7 @@ function renderPool(placedSem) {
   $('#pool-list').innerHTML = (showUni ? uniRow : '') + (rows || `<p class="empty">${tr('No courses match.')}</p>`);
   $('#pool-selection').innerHTML = picked.size
     ? `<strong>${tr('{n} selected', { n: picked.size })}</strong> <button class="add" id="add-selected">${tr('Add to boxes')}</button> <button class="linkbtn" id="clear-selected">${tr('Clear')}</button>`
-    : `<span class="muted">${tr('Click a course to select it. Shift+click selects a range.')}</span>`;
+    : '';
 }
 
 // ---------- placing courses ----------
@@ -226,34 +226,62 @@ function placeMany(ids, idx) {
 const place = (id, idx) => placeMany([id], idx);
 
 // ---------- controls ----------
-const groupOpts = (type, current, none) => `<option value="">${esc(tr(none))}</option>` +
-  data.groups.filter((g) => g.type === type).map((g) => `<option value="${esc(g.id)}" ${g.id === current ? 'selected' : ''}>${esc(g.name)}</option>`).join('');
-function drawChoices() {
-  if (NOGROUPS) { ['#major', '#minor1', '#minor2'].forEach((id) => { $(id).closest('label').style.display = 'none'; }); return; }
-  if (STREAMS) {                                                  // one choice only: the minor stream
-    $('#major').closest('label').style.display = $('#minor2').closest('label').style.display = 'none';
-    $('#minor1').closest('label').firstChild.textContent = tr(data.labels.group || 'Minor stream') + ' ';
-    $('#minor1').innerHTML = groupOpts('Minor', minors[0], data.labels.noGroup || 'No stream (IT route)');
-    return;
-  }
-  $('#major').innerHTML = groupOpts('Major', major, 'No major');
-  $('#minor1').innerHTML = groupOpts('Minor', minors[0], 'No minor');
-  $('#minor2').innerHTML = groupOpts('Minor', minors[1], 'No second minor');
-  $('#minor1').disabled = $('#minor2').disabled = !!major;      // a major already fills all 8 boxes
-  $('#minor1').title = $('#minor2').title = major ? tr('Choose "No major" to pick minors') : '';
+// One drop-down for the major and the minors, as checkboxes: a major (one only) or up to two minors.
+// Programs with streams take one minor stream only; programs without groups hide the drop-down.
+const MAX_MINORS = STREAMS ? 1 : 2;
+const majors = data.groups.filter((g) => g.type === 'Major');
+const minorGroups = data.groups.filter((g) => g.type === 'Minor');
+function choiceText() {
+  if (major) return `${tr('Major')}: ${groupById[major].name}`;
+  if (minors.length) return `${tr(STREAMS ? (data.labels.group || 'Minor stream') : (minors.length > 1 ? 'Minors' : 'Minor'))}: ${minors.map((id) => groupById[id].name).join(', ')}`;
+  return tr(STREAMS ? (data.labels.noGroup || 'No stream (IT route)') : 'No major or minor yet');
 }
-function choose() {
-  major = STREAMS ? '' : $('#major').value;
-  minors = STREAMS ? [$('#minor1').value].filter(Boolean) : major ? [] : [$('#minor1').value, $('#minor2').value].filter(Boolean).filter((id, i, a) => a.indexOf(id) === i);
+function drawChoices() {
+  if (NOGROUPS) { $('#groupPickWrap').hidden = true; return; }
+  if (STREAMS) $('#groupPickLabel').textContent = tr(data.labels.group || 'Minor stream');
+  $('#groupPickBtn').textContent = choiceText();
+  const box = (g, kind) => {
+    const on = kind === 'major' ? major === g.id : minors.includes(g.id);
+    const full = kind === 'minor' && !on && minors.length >= MAX_MINORS && MAX_MINORS > 1;   // two minors already: choose one off first
+    return `<label class="pick-item${full ? ' off' : ''}"><input type="checkbox" data-kind="${kind}" value="${esc(g.id)}" ${on ? 'checked' : ''} ${full ? 'disabled' : ''}>
+      <span>${esc(g.name)} <small class="muted">${tr('{n} courses', { n: g.need || g.members.length })}</small></span></label>`;
+  };
+  $('#groupPickPanel').innerHTML =
+    (majors.length && !STREAMS ? `<fieldset><legend>${tr('Major (choose one)')}</legend>${majors.map((g) => box(g, 'major')).join('')}</fieldset>` : '') +
+    (minorGroups.length ? `<fieldset><legend>${tr(STREAMS ? 'Choose one' : 'Minors (up to 2)')}</legend>${minorGroups.map((g) => box(g, 'minor')).join('')}</fieldset>` : '') +
+    `<p class="pick-foot">${!STREAMS && majors.length ? `<small class="muted">${tr('A major fills all elective boxes, so choosing one clears the minors, and the other way round.')}</small>` : ''}
+      <button type="button" class="linkbtn" id="groupPickClear" ${major || minors.length ? '' : 'disabled'}>${tr('Clear')}</button>
+      <button type="button" class="linkbtn" id="groupPickDone">${tr('Done')}</button></p>`;
+}
+function choose(nextMajor, nextMinors) {
+  major = nextMajor; minors = nextMinors;
   // choosing a major or minors replaces whatever was in the combination boxes with that group's courses
   if (picks().length) { slots = Array(SLOTS).fill(''); active = -1; }
   updateSaved({ major, minors, slots }); drawChoices(); render();
+  document.dispatchEvent(new CustomEvent('course-choice'));   // the course map follows the choice (graph.js)
 }
+$('#groupPickPanel').addEventListener('change', (e) => {
+  const cb = e.target.closest('input[type=checkbox]');
+  if (!cb) return;
+  if (cb.dataset.kind === 'major') choose(cb.checked ? cb.value : '', []);
+  else {
+    let next = cb.checked ? [...minors, cb.value] : minors.filter((id) => id !== cb.value);
+    if (next.length > MAX_MINORS) next = next.slice(-MAX_MINORS);   // one stream only: the new one replaces the old
+    choose('', next);
+  }
+  $('#groupPickPanel').querySelector(`input[value="${CSS.escape(cb.value)}"]`)?.focus();
+});
+$('#groupPickPanel').addEventListener('click', (e) => {
+  if (e.target.id === 'groupPickClear') choose('', []);
+  if (e.target.id === 'groupPickDone') { $('#groupPick').open = false; $('#groupPickBtn').focus(); }
+});
+document.addEventListener('click', (e) => { if ($('#groupPick').open && !$('#groupPickWrap').contains(e.target)) $('#groupPick').open = false; });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && $('#groupPick').open) { $('#groupPick').open = false; $('#groupPickBtn').focus(); } });
 
 $('#program').textContent = data.code;          // red badge beside the page title; the full name shows on hover
 $('#program').title = tr(data.program);
 // each swatch and its label stay together when the legend wraps on a narrow screen
-const legendItem = (cls, label) => `<span class="lg"><span class="sw ${cls}"></span>${esc(label)}</span>`;
+const legendItem = (cls, label) => `<span class="lg ${cls}">${esc(label)}</span>`;   // a small card in the same colours as the course cards below
 $('.legend').innerHTML = legendItem('core', L('core')) +
   (NOGROUPS ? '' : (STREAMS ? '' : legendItem('major', tr('Major course'))) + legendItem('minor', tr(STREAMS ? 'Stream course' : 'Minor course'))) +
   legendItem('slot', tr('Open slot')) + legendItem('done', tr('Completed'));
@@ -261,7 +289,6 @@ if (data.sequenceNote) $('#seq-note').textContent = tr(data.sequenceNote);
 $('#start').innerHTML = startOptions().map((t) => `<option ${t === start ? 'selected' : ''}>${esc(t)}</option>`).join('');
 $('#pool-filter').innerHTML = poolFilterOptions();
 drawChoices();
-['major', 'minor1', 'minor2'].forEach((id) => $('#' + id).addEventListener('change', choose));
 $('#start').addEventListener('change', (e) => { start = e.target.value; updateSaved({ start }); render(); });
 $('#pool-search').addEventListener('input', render);
 $('#pool-filter').addEventListener('change', render);

@@ -102,7 +102,7 @@ for (const lang of ['en', 'vi']) {
   // 4. course sequence
   await go('/sequence.html?program=BP162VI23');
   clip = { x: 0, y: 0, width: W, height: 720 };
-  result[`${lang}-sequence`] = await pins([[1, '#start', -14], [2, '.seq-sem [data-break]', -14], [3, '#major', -14], [4, '#pool h2', -14], [4, '.seq-card.slot', -14]], clip);
+  result[`${lang}-sequence`] = await pins([[1, '#start', -14], [2, '.seq-sem [data-break]', -14], [3, '#groupPickBtn', -14], [4, '#pool h2', -14], [4, '.seq-card.slot', -14]], clip);
   await shot(`${lang}-sequence`, clip);
 }
 writeFileSync(join(OUT, 'pins.json'), JSON.stringify(result, null, 1));

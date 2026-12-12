@@ -1,0 +1,408 @@
+// graph.js - Course map on the Course sequence page: the program, its core courses, majors, minors and option lists,
+// the courses in each, and prerequisite arrows (from a course to the course it leads to).
+// Drawn as SVG in a fold-out section (<details id="graphBox">); drawn only once the section is opened.
+// Layout, left to right: program -> groups (Core, majors, minors, lists) -> courses; prerequisite arrows curve
+// on the right of the course column. Click (or Enter on) any box to highlight what it is linked to.
+(function () {
+  const box = document.querySelector('#graphBox');
+  if (!box) return;
+  const OPEN_KEY = 'course-planner.graph-open';
+  const LAYOUT_KEY = 'course-planner.graph-layout';   // 'circle' (default) or 'list'
+  const NS = 'http://www.w3.org/2000/svg';
+  const courses = data.courses.filter((c) => !c.uni);
+  const byHn = {};
+  courses.forEach((c) => { if (c.hn) byHn[c.hn] = c; });
+
+  // ---------- the links ----------
+  // prerequisites: course codes named in the prerequisite text that are courses of this program
+  const prereqOf = {}, nextOf = {};
+  courses.forEach((c) => { prereqOf[c.id] = []; nextOf[c.id] = []; });
+  courses.forEach((c) => {
+    const text = (c.prereq && c.prereq.text) || '';
+    const codes = [...new Set(text.match(/[A-Z]{4}\d{4}/g) || [])];
+    codes.forEach((code) => {
+      const p = courseById[code] && !courseById[code].uni ? courseById[code] : byHn[code];
+      if (p && p.id !== c.id && !prereqOf[c.id].includes(p.id)) { prereqOf[c.id].push(p.id); nextOf[p.id].push(c.id); }
+    });
+  });
+  const LIST_LABEL = { it: 'IT options', general: 'General electives', tech: 'Technical electives', progopt: 'Program options' };
+  // groups ("hubs"): core, each major and minor, each option list
+  const hubs = [];
+  const core = courses.filter((c) => c.required);
+  if (core.length) hubs.push({ key: 'h:core', kind: 'core', label: tr((data.labels && data.labels.core) || 'Core'), members: core.map((c) => c.id) });
+  data.groups.forEach((g) => hubs.push({ key: 'h:' + g.id, kind: g.type.toLowerCase(), label: `${tr(g.type)}: ${g.name}`, rule: g.rule,
+    members: g.members.filter((id) => courseById[id] && !courseById[id].uni) }));
+  const lists = [...new Set(courses.flatMap((c) => c.lists || []))].filter((l) => l !== 'uni');
+  lists.forEach((l) => hubs.push({ key: 'h:list:' + l, kind: 'list', label: tr(LIST_LABEL[l] || 'Other electives'),
+    members: courses.filter((c) => (c.lists || []).includes(l)).map((c) => c.id) }));
+  const placed = new Set(hubs.flatMap((h) => h.members));
+  const rest = courses.filter((c) => !placed.has(c.id));
+  if (rest.length) hubs.push({ key: 'h:other', kind: 'list', label: tr('Other electives'), members: rest.map((c) => c.id) });
+  const hubsOf = {};
+  hubs.forEach((h) => h.members.forEach((id) => { (hubsOf[id] = hubsOf[id] || []).push(h); }));
+  // recommended semester, to order the courses inside each group
+  const semOf = {};
+  (data.sequence || []).forEach((s) => s.courses.forEach((id) => { semOf[id] = s.sem; }));
+  const order = (a, b) => (semOf[a] || 99) - (semOf[b] || 99) || a.localeCompare(b);
+
+  // ---------- drawing ----------
+  const W = { prog: 130, hub: 200, course: 300 };
+  const X = { prog: 8, hub: 176, course: 420 };
+  const ROW = 30, NODE_H = 24, HUB_H = 36, TOP = 14;
+  const svgEl = (tag, attrs = {}, parent) => {
+    const el = document.createElementNS(NS, tag);
+    Object.entries(attrs).forEach(([k, v]) => el.setAttribute(k, v));
+    if (parent) parent.appendChild(el);
+    return el;
+  };
+  const cut = (s, n) => (s.length > n ? s.slice(0, n - 1) + '…' : s);
+  let selected = null;
+
+  // which groups and courses to show for the chosen view
+  function view(show) {
+    if (show === 'prereq') {
+      const ids = courses.filter((c) => prereqOf[c.id].length || nextOf[c.id].length).map((c) => c.id);
+      return { hubs: hubs.map((h) => ({ ...h, members: h.members.filter((id) => ids.includes(id)) })).filter((h) => h.members.length), extra: [] };
+    }
+    if (show === 'choice') {
+      const coreHub = hubs.find((h) => h.key === 'h:core');
+      const mine = chosen().map((id) => hubs.find((h) => h.key === 'h:' + id)).filter(Boolean);
+      if (mine.length) return withLinked([coreHub, ...mine].filter(Boolean));
+    }
+    if (show && show !== 'all') {
+      const h = hubs.find((x) => x.key === show);
+      if (h) return withLinked([h]);
+    }
+    return { hubs };
+  }
+  // these groups, plus the courses outside them that are a prerequisite of, or need, one of their courses
+  function withLinked(list) {
+    const inside = new Set(list.flatMap((h) => h.members));
+    const linked = [...new Set([...inside].flatMap((id) => [...prereqOf[id], ...nextOf[id]]))].filter((id) => !inside.has(id));
+    const out = [...list];
+    if (linked.length) out.push({ key: 'h:linked', kind: 'linked', label: tr('Linked by prerequisites'), members: linked });
+    return { hubs: out };
+  }
+  // the major or minors chosen above the map (saved by sequence.js)
+  const chosen = () => { const s = loadState(); return s.major ? [s.major] : (s.minors || []); };
+  function showOptions() {
+    const sel = document.querySelector('#graphShow');
+    const mine = chosen().map((id) => hubs.find((h) => h.key === 'h:' + id)).filter(Boolean);
+    sel.innerHTML = (mine.length ? `<option value="choice">${esc(tr('My choice: core + {list}', { list: mine.map((h) => h.label).join(', ') }))}</option>` : '')
+      + `<option value="all">${tr('Whole program')}</option><option value="prereq">${tr('Prerequisite links only')}</option>`
+      + hubs.map((h) => `<option value="${esc(h.key)}">${esc(h.label)}</option>`).join('');
+    sel.value = mine.length ? 'choice' : 'all';
+    const note = document.querySelector('#graphNote');
+    if (note) note.textContent = mine.length
+      ? tr('Showing the core courses and {list}, with the courses linked to them by prerequisites. Change the choice above, or use Show.', { list: mine.map((h) => h.label).join(', ') })
+      : tr('Choose a major or minors above to see only the courses you need; until then the whole program is shown.');
+  }
+
+  function draw() {
+    const show = document.querySelector('#graphShow').value;
+    const v = view(show);
+    const svg = document.querySelector('#graph');
+    svg.innerHTML = '';
+    const defs = svgEl('defs', {}, svg);
+    const marker = svgEl('marker', { id: 'arrow', viewBox: '0 0 10 10', refX: '9', refY: '5', markerWidth: '7', markerHeight: '7', orient: 'auto-start-reverse' }, defs);
+    svgEl('path', { d: 'M0 0L10 5L0 10z', fill: 'currentColor' }, marker);
+    const circle = document.querySelector('#graphLayout').value === 'circle';
+    svg.classList.toggle('circle', circle);
+    svg.closest('.graph-wrap').classList.toggle('is-circle', circle);
+    if (!circle) svg.style.maxWidth = '';
+    if (circle) {
+      drawCircle(svg, v, defs);
+      if (selected && !svg.querySelector(`[data-key="${CSS.escape(selected)}"]`)) selected = null;
+      highlight();
+      return;
+    }
+
+    // rows: each course once, under the first shown group it belongs to
+    const rowOf = {}, rows = [], hubPos = [];
+    let y = TOP;
+    v.hubs.forEach((h) => {
+      const own = h.members.filter((id) => !(id in rowOf)).sort(order);
+      const startY = y;
+      own.forEach((id) => { rowOf[id] = y; rows.push(id); y += ROW; });
+      const ys = (own.length ? own : h.members).map((id) => rowOf[id]).filter((n) => n !== undefined);
+      let cy = ys.length ? (Math.min(...ys) + Math.max(...ys)) / 2 + NODE_H / 2 : startY + NODE_H / 2;
+      const prev = hubPos[hubPos.length - 1];
+      if (prev && cy < prev.cy + HUB_H + 8) cy = prev.cy + HUB_H + 8;
+      hubPos.push({ h, cy });
+      if (cy + HUB_H / 2 > y) y = cy + HUB_H / 2;
+      y += 12;   // a little space between groups
+    });
+    const height = Math.max(y, TOP + HUB_H) + 10;
+    const arcRoom = rows.some((id) => prereqOf[id].some((p) => p in rowOf)) ? 150 : 20;
+    const width = X.course + W.course + arcRoom;
+    svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
+    svg.setAttribute('width', width);
+    svg.setAttribute('height', height);
+    const progY = Math.max(TOP + 22, hubPos.length ? hubPos[0].cy : 0);   // level with the first group, so it is in view when the map opens
+
+    const edges = svgEl('g', { class: 'edges' }, svg);
+    const nodes = svgEl('g', { class: 'nodes' }, svg);
+    const edge = (a, b, d, cls) => svgEl('path', { d, class: 'edge ' + cls, 'data-a': a, 'data-b': b }, edges);
+    const curve = (x1, y1, x2, y2) => { const m = (x1 + x2) / 2; return `M${x1} ${y1}C${m} ${y1} ${m} ${y2} ${x2} ${y2}`; };
+
+    // program -> groups -> courses
+    hubPos.forEach(({ h, cy }) => {
+      edge('p', h.key, curve(X.prog + W.prog, progY, X.hub, cy), 'e-prog');
+      h.members.forEach((id) => { if (id in rowOf) edge(h.key, 'c:' + id, curve(X.hub + W.hub, cy, X.course, rowOf[id] + NODE_H / 2), 'e-member k-' + h.kind); });
+    });
+    // prerequisite arrows on the right
+    const xr = X.course + W.course;
+    rows.forEach((id) => prereqOf[id].forEach((p) => {
+      if (!(p in rowOf)) return;
+      const y1 = rowOf[p] + NODE_H / 2, y2 = rowOf[id] + NODE_H / 2, d = 24 + Math.min(110, Math.abs(y2 - y1) * 0.3);
+      edge('c:' + p, 'c:' + id, `M${xr} ${y1}C${xr + d} ${y1} ${xr + d} ${y2} ${xr + 4} ${y2}`, 'e-prereq').setAttribute('marker-end', 'url(#arrow)');
+    }));
+
+    const done = new Set(loadState().done);
+    const node = (key, x, yTop, w, h, cls, label, title) => {
+      const g = svgEl('g', { class: 'node ' + cls, 'data-key': key, tabindex: '0', role: 'button', 'aria-label': title }, nodes);
+      svgEl('title', {}, g).textContent = title;
+      svgEl('rect', { x, y: yTop, width: w, height: h, rx: 6 }, g);
+      return g;
+    };
+    // program
+    const pg = node('p', X.prog, progY - 22, W.prog, 44, 'n-prog', data.code, `${data.code} ${tr(data.program)}`);
+    svgEl('text', { x: X.prog + W.prog / 2, y: progY - 3, 'text-anchor': 'middle', class: 'strong' }, pg).textContent = data.code;
+    svgEl('text', { x: X.prog + W.prog / 2, y: progY + 13, 'text-anchor': 'middle', class: 'small' }, pg).textContent = tr('{n} courses', { n: courses.length });
+    // groups
+    hubPos.forEach(({ h, cy }) => {
+      const n = h.members.filter((id) => done.has(id)).length;
+      const g = node(h.key, X.hub, cy - HUB_H / 2, W.hub, HUB_H, 'n-hub k-' + h.kind, h.label, `${h.label} (${n}/${h.members.length})`);
+      svgEl('text', { x: X.hub + 10, y: cy - 2, class: 'strong' }, g).textContent = cut(h.label, 27);
+      svgEl('text', { x: X.hub + 10, y: cy + 12, class: 'small' }, g).textContent = tr('{d} of {n} completed', { d: n, n: h.members.length });
+    });
+    // courses
+    rows.forEach((id) => {
+      const c = courseById[id], yTop = rowOf[id], isDone = done.has(id);
+      const first = (hubsOf[id] || [])[0];
+      const g = node('c:' + id, X.course, yTop, W.course, NODE_H, `n-course k-${first ? first.kind : 'list'}${isDone ? ' done' : ''}`, id,
+        `${id} ${c.name}${isDone ? ' (' + tr('Completed') + ')' : ''}`);
+      svgEl('rect', { x: X.course, y: yTop, width: 5, height: NODE_H, class: 'stripe' }, g);
+      const t = svgEl('text', { x: X.course + 12, y: yTop + 16 }, g);
+      svgEl('tspan', { class: 'strong' }, t).textContent = id + ' ';
+      t.appendChild(document.createTextNode(cut(c.name, 31)));
+      if (isDone) svgEl('text', { x: X.course + W.course - 18, y: yTop + 17, class: 'tick' }, g).textContent = '✓';
+    });
+    if (selected && !svg.querySelector(`[data-key="${CSS.escape(selected)}"]`)) selected = null;
+    highlight();
+  }
+
+  // ---------- circle layout ("body of knowledge") ----------
+  // Program in the middle; a ring of groups (each an arc over its own courses); the courses on the outer ring.
+  // Inside the circle: a line from a group to each of its courses that sits in another group's arc (a course shared by
+  // two areas), and red prerequisite arrows from course to course.
+  function drawCircle(svg, v, defs) {
+    const done = new Set(loadState().done);
+    const seen = new Set(), sectors = [];
+    v.hubs.forEach((h) => {
+      const own = h.members.filter((id) => !seen.has(id)).sort(order);
+      own.forEach((id) => seen.add(id));
+      sectors.push({ h, own });
+    });
+    const SLOT = 18, GAP = 2;                       // px per course on the outer ring; empty slots between groups
+    const slots = Math.max(1, seen.size + GAP * sectors.filter((s) => s.own.length).length);
+    const R = Math.max(170, (slots * SLOT) / (2 * Math.PI));
+    const LABEL = 84, size = Math.round(2 * (R + LABEL) + 16), c = size / 2;
+    const rOut = R - 14, rIn = R - 36, step = (2 * Math.PI) / slots;
+    svg.setAttribute('viewBox', `0 0 ${size} ${size}`);
+    svg.removeAttribute('width');
+    svg.removeAttribute('height');
+    svg.style.maxWidth = Math.round(size * 1.3) + 'px';   // a small map (few courses) is not blown up to the full width
+    const pt = (a, r) => [c + r * Math.sin(a), c - r * Math.cos(a)];
+    const P = (a, r) => pt(a, r).map((n) => n.toFixed(1)).join(' ');
+    const angOf = {};
+    let k = 0;
+    sectors.forEach((s) => {
+      if (!s.own.length) return;
+      k += GAP / 2;
+      s.a0 = k * step;
+      s.own.forEach((id) => { angOf[id] = (k + 0.5) * step; k++; });
+      s.a1 = k * step;
+      s.mid = (s.a0 + s.a1) / 2;
+      k += GAP / 2;
+    });
+    // a group with no course of its own (all of them sit in earlier groups): a dot inside the ring, near its courses
+    sectors.forEach((s) => {
+      if (s.own.length) return;
+      const as = s.h.members.filter((id) => id in angOf).map((id) => angOf[id]);
+      const x = as.reduce((t, a) => t + Math.sin(a), 0), y = as.reduce((t, a) => t + Math.cos(a), 0);
+      s.mid = Math.atan2(x, y);
+      if (s.mid < 0) s.mid += 2 * Math.PI;
+      s.dot = true;
+    });
+    const edges = svgEl('g', { class: 'edges' }, svg);
+    const bands = svgEl('g', { class: 'nodes' }, svg);
+    const arrows = svgEl('g', { class: 'edges' }, svg);
+    const nodes = svgEl('g', { class: 'nodes' }, svg);
+    const edge = (g, a, b, d, cls) => svgEl('path', { d, class: 'edge ' + cls, 'data-a': a, 'data-b': b }, g);
+    const bend = (a1, r1, a2, r2, pull) => {   // a curve between two points, pulled toward the middle of the circle
+      const [x1, y1] = pt(a1, r1), [x2, y2] = pt(a2, r2);
+      const qx = c + ((x1 + x2) / 2 - c) * pull, qy = c + ((y1 + y2) / 2 - c) * pull;
+      return `M${x1.toFixed(1)} ${y1.toFixed(1)}Q${qx.toFixed(1)} ${qy.toFixed(1)} ${x2.toFixed(1)} ${y2.toFixed(1)}`;
+    };
+    const node = (g, key, cls, title) => {
+      const el = svgEl('g', { class: 'node ' + cls, 'data-key': key, tabindex: '0', role: 'button', 'aria-label': title }, g);
+      svgEl('title', {}, el).textContent = title;
+      return el;
+    };
+    const PROG_R = 48, DOT_R = rIn - 46;
+    sectors.forEach((s, i) => {
+      const h = s.h, from = s.dot ? DOT_R : rIn;
+      edge(edges, 'p', h.key, `M${P(s.mid, PROG_R)}L${P(s.mid, from - (s.dot ? 9 : 0))}`, 'e-prog');
+      h.members.forEach((id) => {
+        if (!(id in angOf)) return;
+        if (s.own.includes(id)) edge(edges, h.key, 'c:' + id, `M${P(angOf[id], rOut)}L${P(angOf[id], R - 6)}`, 'e-member e-tick k-' + h.kind);
+        else edge(edges, h.key, 'c:' + id, bend(s.mid, from, angOf[id], rIn, s.dot ? 0.6 : 0.25), 'e-member e-shared k-' + h.kind);
+      });
+      const n = h.members.filter((id) => done.has(id)).length;
+      const g = node(bands, h.key, 'n-hub k-' + h.kind, `${h.label} (${n}/${h.members.length})`);
+      if (s.dot) {
+        const [x, y] = pt(s.mid, DOT_R);
+        svgEl('circle', { cx: x.toFixed(1), cy: y.toFixed(1), r: 9, class: 'band' }, g);
+        const inward = pt(s.mid, DOT_R - 16);   // its name just inside the dot
+        svgEl('text', { x: inward[0].toFixed(1), y: inward[1].toFixed(1), dy: '0.35em', 'text-anchor': 'middle', class: 'dot-label' }, g)
+          .textContent = cut(h.label.replace(/^[^:]+:\s*/, ''), 18);
+        return;
+      }
+      const pad = Math.min(step * 0.35, (s.a1 - s.a0) / 4), a0 = s.a0 + pad, a1 = s.a1 - pad, big = a1 - a0 > Math.PI ? 1 : 0;
+      svgEl('path', { class: 'band', d: `M${P(a0, rOut)}A${rOut} ${rOut} 0 ${big} 1 ${P(a1, rOut)}L${P(a1, rIn)}A${rIn} ${rIn} 0 ${big} 0 ${P(a0, rIn)}Z` }, g);
+      // the group name along its arc, read left to right (the lower half runs the other way)
+      const lower = s.mid > Math.PI / 2 && s.mid < (3 * Math.PI) / 2;
+      const rt = (rIn + rOut) / 2;
+      const id = 'arc' + i;
+      svgEl('path', { id, d: lower ? `M${P(a1, rt)}A${rt} ${rt} 0 ${big} 0 ${P(a0, rt)}` : `M${P(a0, rt)}A${rt} ${rt} 0 ${big} 1 ${P(a1, rt)}`, fill: 'none' }, defs);
+      const chars = Math.floor(((a1 - a0) * rt) / 6.4);
+      if (chars >= 4) {
+        const t = svgEl('text', { class: 'band-label', dy: '0.35em' }, g);
+        const tp = svgEl('textPath', { href: '#' + id, startOffset: '50%', 'text-anchor': 'middle' }, t);
+        tp.textContent = cut(chars > 22 ? h.label : h.label.replace(/^[^:]+:\s*/, ''), chars);
+      }
+    });
+    // prerequisite arrows, on top of the ring
+    Object.keys(angOf).forEach((id) => prereqOf[id].forEach((p) => {
+      if (!(p in angOf)) return;
+      edge(arrows, 'c:' + p, 'c:' + id, bend(angOf[p], R - 8, angOf[id], R - 9, 0.1), 'e-prereq').setAttribute('marker-end', 'url(#arrow)');
+    }));
+    // courses on the outer ring: a dot, and the code outside it
+    sectors.forEach((s) => s.own.forEach((id) => {
+      const a = angOf[id], isDone = done.has(id), cc = courseById[id];
+      const g = node(nodes, 'c:' + id, `n-course k-${s.h.kind}${isDone ? ' done' : ''}`, `${id} ${cc.name}${isDone ? ' (' + tr('Completed') + ')' : ''}`);
+      const [x, y] = pt(a, R);
+      svgEl('circle', { cx: x.toFixed(1), cy: y.toFixed(1), r: 6, class: 'dot' }, g);
+      const [lx, ly] = pt(a, R + 11);
+      const deg = (a * 180) / Math.PI - 90, flip = a > Math.PI;
+      const t = svgEl('text', { x: lx.toFixed(1), y: ly.toFixed(1), dy: '0.35em', 'text-anchor': flip ? 'end' : 'start',
+        transform: `rotate(${(flip ? deg + 180 : deg).toFixed(1)} ${lx.toFixed(1)} ${ly.toFixed(1)})`, class: 'code' }, g);
+      t.textContent = id + (isDone ? ' ✓' : '');
+    }));
+    // the program in the middle
+    const pg = node(nodes, 'p', 'n-prog', `${data.code} ${tr(data.program)}`);
+    svgEl('circle', { cx: c, cy: c, r: PROG_R }, pg);
+    svgEl('text', { x: c, y: c - 3, 'text-anchor': 'middle', class: 'strong' }, pg).textContent = data.code;
+    svgEl('text', { x: c, y: c + 13, 'text-anchor': 'middle', class: 'small' }, pg).textContent = tr('{n} courses', { n: seen.size });
+  }
+
+  // ---------- selecting ----------
+  function highlight() {
+    const svg = document.querySelector('#graph');
+    svg.classList.toggle('has-sel', !!selected);
+    svg.querySelectorAll('.hl').forEach((el) => el.classList.remove('hl'));
+    svg.querySelectorAll('.sel').forEach((el) => el.classList.remove('sel'));
+    info();
+    if (!selected) return;
+    const on = new Set([selected]);
+    svg.querySelectorAll('.edge').forEach((e) => {
+      const a = e.dataset.a, b = e.dataset.b;
+      if (selected === 'p' || a === selected || b === selected) { e.classList.add('hl'); on.add(a); on.add(b); }
+    });
+    if (selected.startsWith('c:')) {   // the program -> group lines of the selected course's groups
+      svg.querySelectorAll('.edge.e-prog').forEach((e) => { if (on.has(e.dataset.b)) { e.classList.add('hl'); on.add('p'); } });
+    }
+    svg.querySelectorAll('.node').forEach((n) => { if (on.has(n.dataset.key)) n.classList.add('hl'); });
+    const me = svg.querySelector(`.node[data-key="${CSS.escape(selected)}"]`);
+    if (me) me.classList.add('sel');
+  }
+  const courseBtn = (id) => `<button type="button" class="chip-btn" data-go="c:${esc(id)}"><b>${esc(id)}</b> ${esc(courseById[id].name)}</button>`;
+  function info() {
+    const el = document.querySelector('#graphInfo');
+    const done = new Set(loadState().done);
+    if (!selected) { el.innerHTML = `<p class="hint">${tr('Click a course or a group to see how it is linked.')}</p>`; return; }
+    if (selected === 'p') {
+      el.innerHTML = `<h3>${esc(data.code)} · ${esc(tr(data.program))}</h3><p>${tr('{n} courses', { n: courses.length })}, ${tr('{d} of {n} completed', { d: courses.filter((c) => done.has(c.id)).length, n: courses.length })}.</p>
+        <p>${hubs.map((h) => `<button type="button" class="chip-btn" data-go="${esc(h.key)}">${esc(h.label)}</button>`).join(' ')}</p>`;
+      return;
+    }
+    if (selected.startsWith('h:')) {
+      const h = hubs.find((x) => x.key === selected) || (selected === 'h:linked' ? null : null);
+      if (!h) { el.innerHTML = `<p class="hint">${tr('Courses outside this group that are a prerequisite of, or need, one of its courses.')}</p>`; return; }
+      el.innerHTML = `<h3>${esc(h.label)}</h3>${h.rule ? `<p>${esc(tr(h.rule))}</p>` : ''}
+        <p>${tr('{d} of {n} completed', { d: h.members.filter((id) => done.has(id)).length, n: h.members.length })}</p>
+        <div class="chip-list">${h.members.slice().sort(order).map((id) => `<div>${courseBtn(id)}${done.has(id) ? ` <span class="ok-tick" title="${esc(tr('Completed'))}">✓</span>` : ''}</div>`).join('')}</div>`;
+      return;
+    }
+    const id = selected.slice(2), c = courseById[id];
+    const p = prereqOf[id], n = nextOf[id];
+    el.innerHTML = `<h3>${esc(id)} ${esc(c.name)} ${done.has(id) ? `<span class="chip ok">✓ ${tr('Completed')}</span>` : ''}</h3>
+      <p>${c.credits} ${tr('cp')} · ${c.required ? tr('core') : tr('elective')}${c.hn ? ` · ${tr('Hanoi code')} ${esc(c.hn)}` : ''}${semOf[id] ? ` · ${tr('Semester {n}', { n: semOf[id] })}` : ''}</p>
+      <p><strong>${tr('In')}:</strong> ${(hubsOf[id] || []).map((h) => `<button type="button" class="chip-btn" data-go="${esc(h.key)}">${esc(h.label)}</button>`).join(' ')}</p>
+      <p><strong>${tr('Prerequisites')}:</strong> ${p.length ? p.map(courseBtn).join(' ') : tr('none in this program')}
+        ${c.prereq && c.prereq.text ? `<br><small class="muted">${esc(c.prereq.text)}${c.prereq.note ? ' — ' + esc(c.prereq.note) : ''}</small>` : ''}</p>
+      <p><strong>${tr('Leads to')}:</strong> ${n.length ? n.map(courseBtn).join(' ') : tr('none in this program')}</p>`;
+  }
+  function select(key, scroll) {
+    selected = key === selected ? null : key;
+    if (key && !document.querySelector(`#graph .node[data-key="${CSS.escape(key)}"]`)) {   // not shown in this view: show everything
+      document.querySelector('#graphShow').value = 'all'; draw(); selected = key; highlight();
+    } else highlight();
+    if (scroll && selected) document.querySelector(`#graph .node[data-key="${CSS.escape(selected)}"]`)?.scrollIntoView({ block: 'center', inline: 'nearest' });
+  }
+
+  // ---------- controls ----------
+  function setup() {
+    const sel = document.querySelector('#graphShow');
+    showOptions();
+    sel.addEventListener('change', () => { selected = null; draw(); });
+    const lay = document.querySelector('#graphLayout');
+    try { lay.value = localStorage.getItem(LAYOUT_KEY) === 'list' ? 'list' : 'circle'; } catch (e) { /* circle */ }
+    lay.addEventListener('change', () => {
+      try { localStorage.setItem(LAYOUT_KEY, lay.value); } catch (e) { /* not remembered */ }
+      draw();
+      if (selected) document.querySelector(`#graph .node[data-key="${CSS.escape(selected)}"]`)?.scrollIntoView({ block: 'center', inline: 'nearest' });
+    });
+    const svg = document.querySelector('#graph');
+    svg.addEventListener('click', (e) => { const n = e.target.closest('.node'); select(n ? n.dataset.key : null); });
+    svg.addEventListener('keydown', (e) => {
+      const n = e.target.closest('.node');
+      if (n && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); select(n.dataset.key); }
+      if (e.key === 'Escape') select(null);
+    });
+    document.querySelector('#graphInfo').addEventListener('click', (e) => { const b = e.target.closest('[data-go]'); if (b) { selected = null; select(b.dataset.go, true); } });
+    const find = document.querySelector('#graphFind');
+    find.addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter') return;
+      e.preventDefault();
+      const q = find.value.trim().toLowerCase();
+      const c = q && courses.find((x) => x.id.toLowerCase() === q || (x.hn || '').toLowerCase() === q)
+        || courses.find((x) => x.id.toLowerCase().includes(q) || x.name.toLowerCase().includes(q));
+      if (c) { selected = null; select('c:' + c.id, true); }
+    });
+    draw();
+  }
+  let ready = false;
+  const open = () => { if (!ready) { ready = true; setup(); } };
+  box.addEventListener('toggle', () => {
+    if (box.open) open();
+    try { localStorage.setItem(OPEN_KEY, box.open ? '1' : '0'); } catch (e) { /* not remembered */ }
+  });
+  try { if (localStorage.getItem(OPEN_KEY) === '1') box.open = true; } catch (e) { /* closed */ }
+  if (box.open) open();
+  // the major or minors were changed above the map: show that choice
+  document.addEventListener('course-choice', () => { if (!ready) return; selected = null; showOptions(); draw(); });
+  // ticks changed on another page: redraw the ✓ marks
+  window.addEventListener('storage', (e) => { if (ready && e.key === STORAGE_KEY) draw(); });
+})();

@@ -14,9 +14,9 @@ Double-click `index.html`. To share, upload everything except `tools/`, `data/so
 |---|---|
 | Program plan (`programs.html`) | Choose a program, grouped by family. Every new browser session starts here and offers to continue or start fresh. |
 | My transcript (`transcript.html`) | Load the Academic History Report PDF (read in the browser by `shared/js/pdf-text.js` and `transcript.js`, never uploaded) and tick passed courses; the ticks are the same as on My progress. Courses outside the program can fill a university elective place. |
-| My progress (`progress.html`) | Tick completed courses, choose a study path, set each elective's role, plan terms, see credit points. PDF report, export/import. |
+| My progress (`progress.html`) | Tick completed courses, choose a study path, set each elective's role, plan terms, see credit points. PDF report, export/import. The side panes can be resized by dragging (`pages/progress/panes.js`). |
 | Course list (`courses.html`) | All courses of the program with HN code, majors/minors, prerequisites and offering per term. |
-| Course sequence (`sequence.html`) | The program plan guide by semester, from a chosen starting term, with breaks and drag-and-drop combination boxes. |
+| Course sequence (`sequence.html`) | The program plan guide by semester, from a chosen starting term, with breaks and drag-and-drop combination boxes. A fold-out **Course map** (`pages/sequence/graph.js`) draws the program, core courses, majors, minors, option lists and prerequisite arrows, as a circle ("body of knowledge") or as a list. |
 | Guide (`guide.html`) | Short user guide. Both languages are written in the HTML; the EN \| VI switch shows one. |
 
 ## Folders
@@ -25,7 +25,7 @@ Double-click `index.html`. To share, upload everything except `tools/`, `data/so
 index.html          forwards to My progress (keeps ?program=)
 *.html              the pages (programs, progress, courses, sequence, guide)
 pages/<page>/       each page's script; pages/guide/img holds the guide screenshots
-shared/css, js      style.css; i18n(-vi).js, nav.js, ui.js, logic.js (degree rules, no page code)
+shared/css, js      style.css; i18n(-vi).js, nav.js, tips.js (the (i) notes), ui.js, logic.js (degree rules, no page code)
 data/*.csv          the data you edit
 data/data.js        built from the CSV files; the only data file the pages load
 data/schema.sql, course_planner.db   the same data as SQLite (not used by the app yet)

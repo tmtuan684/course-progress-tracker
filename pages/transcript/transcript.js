@@ -78,9 +78,9 @@ function render() {
         ${storedPdf() ? `<button type="button" id="viewPdf" aria-pressed="${showPdf}">${tr(showPdf ? 'Hide PDF' : 'View PDF')}</button>` : ''}
         <a class="button" href="progress.html">${tr('Open My progress')}</a>
         <button type="button" id="remove" class="danger">${tr('Remove transcript')}</button>
+        ${infoTip(tr('Only passed courses (HD, DI, CR, PA) and credit transfers (EX) can be ticked. Failed (NN), withdrawn (WDR) and current courses cannot.'))}
       </div>
       ${byHand ? `<p class="tr-note">${tr('{n} passed course(s) have a different code but a name like a course of this program. They are not ticked for you: check them in the list below and tick the right course yourself on My progress.', { n: byHand })}</p>` : ''}
-      <p class="hint">${tr('Only passed courses (HD, DI, CR, PA) and credit transfers (EX) can be ticked. Failed (NN), withdrawn (WDR) and current courses cannot.')}</p>
     </div>
     <div class="card tr-table-card">
       <div class="table-wrap"><table id="trTable">
@@ -138,9 +138,10 @@ function renderPdf() {
   pane.dataset.for = String(state.transcript.at);
   pane.innerHTML = `<div class="tr-pdf-head"><strong>${tr('Your transcript PDF')}</strong> <span class="muted">${esc(where)}</span>
       <a href="${pdfUrl}#page=${first}" target="_blank" rel="noopener">${tr('Open in a new tab')}</a>
+      ${infoTip(tr('Check that the list matches your PDF. If a course is missing or wrong, tick it yourself on My progress.'))}
       <button type="button" id="closePdf" class="link">${tr('Close')}</button></div>
     <iframe src="${pdfUrl}#page=${first}&navpanes=0&view=FitH" title="${esc(tr('Your transcript PDF'))}"></iframe>
-    <p class="hint">${tr('Check that the list matches your PDF. If a course is missing or wrong, tick it yourself on My progress.')}</p>`;
+`;
 }
 
 function renderStudents() {

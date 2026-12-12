@@ -20,13 +20,11 @@
 
   <main class="wide transcript-page">
     <section class="card tr-load">
-      <h2>Load your transcript</h2>
-      <p>Choose your Academic History Report (PDF). The app turns it into the list below, where you tick the courses you have passed; My progress is ticked at the same time.</p>
+      <h2>Load your transcript <span class="info-tip"><button type="button" class="info-btn" aria-expanded="false" aria-label="Instructions" title="Instructions">i</button><span class="info-pop" role="note" hidden><span class="info-p">Choose your Academic History Report (PDF). The app turns it into the list below, where you tick the courses you have passed; My progress is ticked at the same time.</span><span class="info-p">The file is read in this browser only. It is not uploaded or sent anywhere.</span></span></span></h2>
       <div class="tr-drop" id="drop">
         <label class="button primary">Choose transcript PDF<input id="file" type="file" accept="application/pdf,.pdf" hidden></label>
         <span class="hint">or drop the file here</span>
       </div>
-      <p class="hint tr-privacy">The file is read in this browser only. It is not uploaded or sent anywhere.</p>
       <p id="message" class="tr-message" role="status" hidden></p>
       <div id="students"></div>
     </section>
@@ -47,6 +45,7 @@
 
   <script src="shared/js/i18n-vi.js"></script>
   <script src="shared/js/i18n.js"></script>
+  <script src="shared/js/tips.js"></script>
   <script src="shared/js/nav.js"></script>
   <script src="data/data.js"></script>
   <script src="shared/js/logic.js"></script>

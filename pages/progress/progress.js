@@ -75,8 +75,7 @@ function renderProgress() {
     ${pathCard(ev)}
 
     ${shown.length && !allPicked ? `<div class="card">
-      <h2>${esc(L('electives'))}</h2>
-      <p class="hint">${tr(state.path ? 'Majors and minors of the chosen path.' : 'Majors and minors of the suggested path.')}</p>
+      <h2>${esc(L('electives'))} ${infoTip(tr(state.path ? 'Majors and minors of the chosen path.' : 'Majors and minors of the suggested path.'))}</h2>
       <ul class="groups">${groupRows}</ul>
     </div>` : ''}`;
 

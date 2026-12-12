@@ -799,3 +799,163 @@ header nav a { display: inline-flex; align-items: center; gap: 8px; }
   header.has-menu.icons > nav a:hover .nav-label, header.has-menu.icons > nav a:focus-visible .nav-label { opacity: 1; }
   header.has-menu.fold-all > nav a { gap: 10px; }
 }
+
+/* Course sequence: the course map (pages/sequence/graph.js), in a fold-out section */
+.graph-card { margin: 0 0 14px; padding: 0; }
+.graph-card > summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; padding: 12px 16px; cursor: pointer; list-style: none; }
+.graph-card > summary::-webkit-details-marker { display: none; }
+.graph-card > summary::before { content: "▸"; color: var(--red); font-size: 1.1em; transition: transform .15s; }
+.graph-card[open] > summary::before { transform: rotate(90deg); }
+.graph-card > summary .graph-title { font-family: "Museo RMIT VN", Helvetica, Arial, sans-serif; font-weight: 700; font-size: 1.15rem; color: var(--navy); }
+.graph-card > summary .hint { margin: 0; }
+.graph-card[open] > summary { border-bottom: 1px solid var(--line); }
+.graph-tools { display: flex; flex-wrap: wrap; gap: 8px 16px; padding: 12px 16px 0; }
+.graph-tools label { display: grid; gap: 3px; font-size: .85rem; font-weight: 600; color: var(--navy); }
+.graph-tools select, .graph-tools input { min-width: 240px; max-width: 100%; padding: 6px 8px; border: 1px solid #c9cfda; border-radius: 6px; font: inherit; font-weight: 400; }
+.graph-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin: 10px 16px 0; font-size: .85rem; color: var(--muted); }
+.graph-legend .gl { display: inline-grid; place-items: center; width: 16px; height: 12px; border-radius: 3px; margin-left: 8px; }
+.graph-legend .gl:first-child { margin-left: 0; }
+.gl.prog { background: var(--red); } .gl.core { background: var(--navy); } .gl.major { background: var(--major); }
+.gl.minor { background: var(--minor); } .gl.list { background: #7b8496; }
+.gl.arrow { width: 22px; height: 2px; border-radius: 0; background: var(--red); position: relative; }
+.gl.arrow::after { content: ""; position: absolute; right: -2px; top: -4px; border: 5px solid transparent; border-left: 7px solid var(--red); border-right: 0; }
+.gl.done { background: #e3f2e1; color: var(--ok); font-weight: 700; font-size: 11px; border: 1px solid #a5d6a7; }
+.graph-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(260px, 340px); gap: 14px; padding: 12px 16px 16px; align-items: start; }
+@media (max-width: 1000px) { .graph-body { grid-template-columns: minmax(0, 1fr); } .graph-info { order: -1; position: static; } }
+.graph-wrap { overflow: auto; max-height: 75vh; border: 1px solid var(--line); border-radius: 8px; background: #fbfbfd; scrollbar-width: thin; }
+#graph { display: block; font: 12px Helvetica, Arial, sans-serif; }
+#graph text { fill: var(--ink); pointer-events: none; }
+#graph text.strong, #graph tspan.strong { font-weight: 700; }
+#graph text.small { font-size: 11px; }
+#graph .node { cursor: pointer; outline: none; }
+#graph .node rect { fill: #fff; stroke: #c9cfda; stroke-width: 1; transition: opacity .12s; }
+#graph .n-prog rect { fill: var(--red); stroke: var(--red); }
+#graph .n-prog text { fill: #fff; }
+#graph .n-hub rect { stroke: none; }
+#graph .n-hub.k-core rect { fill: var(--navy); } #graph .n-hub.k-major rect { fill: var(--major); }
+#graph .n-hub.k-minor rect { fill: var(--minor); } #graph .n-hub.k-list rect { fill: #7b8496; }
+#graph .n-hub.k-linked rect { fill: #fff; stroke: #7b8496; stroke-dasharray: 4 3; }
+#graph .n-hub text { fill: #fff; } #graph .n-hub.k-major text, #graph .n-hub.k-linked text { fill: #2b2100; }
+#graph .n-hub.k-linked text { fill: var(--ink); }
+#graph .n-course .stripe { stroke: none; fill: #7b8496; }
+#graph .n-course.k-core .stripe { fill: var(--navy); } #graph .n-course.k-major .stripe { fill: var(--major); }
+#graph .n-course.k-minor .stripe { fill: var(--minor); } #graph .n-course.k-linked .stripe { fill: #b8bfcc; }
+#graph .n-course.done > rect:not(.stripe) { fill: #e3f2e1; stroke: #a5d6a7; }
+#graph .tick { fill: var(--ok); font-weight: 700; font-size: 14px; }
+#graph .node:hover rect:not(.stripe), #graph .node:focus-visible rect:not(.stripe) { stroke: var(--navy); stroke-width: 2; }
+#graph .node.sel rect:not(.stripe) { stroke: var(--red); stroke-width: 2.5; }
+#graph .edge { fill: none; stroke: #c3c9d4; stroke-width: 1.2; transition: opacity .12s; }
+#graph .edge.e-member.k-major { stroke: #e8cf7a; } #graph .edge.e-member.k-minor { stroke: #9cc0e3; } #graph .edge.e-member.k-core { stroke: #8f8fb8; }
+#graph .edge.e-prereq { stroke: var(--red); stroke-width: 1.8; color: var(--red); }
+#graph.has-sel .node:not(.hl), #graph.has-sel .edge:not(.hl) { opacity: .14; }
+#graph.has-sel .edge.hl { stroke-width: 2.4; }
+#graph.has-sel .edge.e-member.hl, #graph.has-sel .edge.e-prog.hl { stroke: var(--navy); }
+.graph-info { position: sticky; top: calc(var(--head-h, 60px) + 12px); padding: 12px 14px; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+.graph-info h3 { margin: 0 0 6px; font-size: 1rem; color: var(--navy); }
+.graph-info p { margin: 6px 0; }
+.graph-info .chip-list { display: grid; gap: 4px; max-height: 50vh; overflow: auto; }
+.chip-btn { display: inline-block; margin: 2px 0; padding: 3px 8px; border: 1px solid #c9cfda; border-radius: 12px; background: #f6f7fb; color: var(--ink);
+  font: inherit; font-size: .85rem; text-align: left; cursor: pointer; }
+.chip-btn:hover, .chip-btn:focus-visible { border-color: var(--navy); background: #eef0f8; }
+.graph-info .chip.ok { background: #e3f2e1; color: var(--ok); }
+@media print { .graph-card { display: none; } }
+
+/* My progress: drag handles between the panes (pages/progress/panes.js); --left-w / --right-w are set only after a resize */
+@media screen {
+  main.resizable { position: relative; --pane-cap: 30%; }
+  main.resizable { grid-template-columns: var(--left-w, minmax(250px, 320px)) minmax(0, 1fr) var(--right-w, minmax(250px, 320px)); }
+  .pane-resizer { position: absolute; top: clamp(12px, 2vw, 20px); bottom: clamp(12px, 2vw, 20px); width: 12px; z-index: 5;
+    cursor: col-resize; touch-action: none; border-radius: 6px; }
+  .pane-resizer::after { content: ""; position: absolute; top: 0; bottom: 0; left: 5px; width: 2px; border-radius: 1px; background: transparent; transition: background .12s; }
+  .pane-resizer:hover::after, .pane-resizer:focus-visible::after, html.pane-resizing .pane-resizer::after { background: var(--red); }
+  .pane-resizer:focus-visible { outline: 2px solid var(--navy); outline-offset: 1px; }
+  .pane-resizer[hidden] { display: none; }
+  html.pane-resizing, html.pane-resizing * { cursor: col-resize !important; user-select: none; }
+}
+@media screen and (max-width: 1100px) { main.resizable { --pane-cap: 45%; grid-template-columns: var(--left-w, minmax(250px, 320px)) minmax(0, 1fr); } }
+@media screen and (max-width: 800px) { main.resizable { grid-template-columns: minmax(0, 1fr); } }
+@media print { .pane-resizer { display: none; } }
+
+/* Course map, circle layout ("body of knowledge") */
+.graph-wrap.is-circle { max-height: none; overflow: visible; }
+#graph.circle { width: 100%; height: auto; max-width: 920px; margin: 0 auto; }
+#graph .n-hub .band { stroke: #fff; stroke-width: 1.5; }
+#graph .n-hub.k-core .band { fill: var(--navy); } #graph .n-hub.k-major .band { fill: var(--major); }
+#graph .n-hub.k-minor .band { fill: var(--minor); } #graph .n-hub.k-list .band { fill: #7b8496; }
+#graph .n-hub.k-linked .band { fill: #fff; stroke: #7b8496; stroke-dasharray: 4 3; }
+#graph .band-label { fill: #fff; font-size: 11px; font-weight: 700; }
+#graph .n-hub.k-major .band-label, #graph .n-hub.k-linked .band-label { fill: #2b2100; }
+#graph .n-prog circle { fill: var(--red); }
+#graph .n-course .dot { fill: #fff; stroke: #7b8496; stroke-width: 2.5; }
+#graph .n-course.k-core .dot { stroke: var(--navy); } #graph .n-course.k-major .dot { stroke: var(--major); }
+#graph .n-course.k-minor .dot { stroke: var(--minor); } #graph .n-course.k-linked .dot { stroke: #b8bfcc; }
+#graph .n-course.done .dot { fill: var(--ok); }
+#graph .n-course text.code { font-size: 11px; }
+#graph .n-course.done text.code { fill: var(--ok); font-weight: 700; }
+#graph .node:hover .dot, #graph .node:focus-visible .dot, #graph .node:hover .band, #graph .node:focus-visible .band { stroke: var(--red); stroke-width: 3; }
+#graph .node.sel .dot, #graph .node.sel .band { stroke: var(--red); stroke-width: 3.5; }
+#graph .node.n-prog:hover circle, #graph .node.n-prog.sel circle { stroke: var(--navy); stroke-width: 3; }
+#graph .edge.e-shared { stroke-width: 1; opacity: .55; }
+#graph .edge.e-tick { stroke-width: 1.5; }
+#graph.has-sel .edge.e-shared.hl { opacity: 1; }
+.gl.shared { width: 22px; height: 0; border-top: 2px solid #9cc0e3; border-radius: 0; }
+#graph .dot-label { font-size: 10px; font-weight: 700; fill: var(--ink); paint-order: stroke; stroke: #fbfbfd; stroke-width: 3px; }
+.graph-info .ok-tick { color: var(--ok); font-weight: 700; }
+@media (max-width: 700px) { .graph-wrap.is-circle { overflow: auto; max-height: 80vh; } #graph.circle { width: 640px; max-width: none; } }
+
+/* Course sequence: one drop-down for the major or minors, with checkboxes */
+.group-pick { display: inline-flex; align-items: center; gap: 8px; position: relative; }
+.group-pick[hidden] { display: none; }
+.pick-drop { position: relative; }
+.pick-drop > summary { list-style: none; cursor: pointer; display: inline-flex; align-items: center; gap: 10px; min-width: 260px; max-width: min(560px, 80vw);
+  padding: 6px 10px; border: 1px solid var(--line); border-radius: 6px; background: #fff7d6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pick-drop > summary::-webkit-details-marker { display: none; }
+.pick-drop > summary::after { content: ""; margin-left: auto; border: 5px solid transparent; border-top-color: currentColor; transform: translateY(3px); flex: none; }
+.pick-drop[open] > summary { border-color: var(--navy); }
+.pick-drop > summary:focus-visible { outline: 2px solid var(--navy); outline-offset: 2px; }
+.pick-panel { position: absolute; top: calc(100% + 4px); left: 0; z-index: 25; width: min(420px, 92vw); max-height: 60vh; overflow: auto;
+  padding: 10px 12px; background: #fff; border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 10px 28px #0002; }
+.pick-panel fieldset { border: 0; margin: 0 0 8px; padding: 0; }
+.pick-panel legend { padding: 0; margin-bottom: 4px; font-weight: 700; color: var(--navy); font-size: .9rem; }
+.pick-panel .pick-item { display: flex; align-items: flex-start; gap: 8px; padding: 5px 6px; border-radius: 5px; cursor: pointer; }
+.pick-panel .pick-item:hover { background: #f3f4f9; }
+.pick-panel .pick-item input { margin-top: 3px; accent-color: var(--red); width: 16px; height: 16px; flex: none; }
+.pick-panel .pick-item.off { opacity: .5; cursor: default; }
+.pick-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin: 4px 0 0; padding-top: 8px; border-top: 1px solid var(--line); }
+.pick-foot small { flex: 1 1 100%; }
+@media (max-width: 700px) {
+  .group-pick { flex-direction: column; align-items: stretch; gap: 4px; }
+  .pick-drop > summary { min-width: 0; max-width: none; width: 100%; }
+}
+.graph-note { margin: 10px 16px 0; }
+
+/* (i) buttons holding the notes and instructions (shared/js/tips.js) */
+.info-tip { position: relative; display: inline-flex; vertical-align: middle; }
+.info-btn { display: inline-grid; place-items: center; width: 20px; height: 20px; min-height: 0; padding: 0; margin: 0 2px; border: 1.5px solid var(--navy);
+  border-radius: 50%; background: #fff; color: var(--navy); font: italic 700 12px/1 Georgia, "Times New Roman", serif; cursor: pointer; flex: none; }
+.info-btn:hover, .info-btn[aria-expanded="true"] { background: var(--navy); color: #fff; }
+.info-btn:focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
+.info-pop { position: absolute; top: calc(100% + 8px); left: 0; z-index: 45; width: max-content; max-width: min(360px, calc(100vw - 16px));
+  padding: 10px 12px; background: #fff; color: var(--ink); border: 1px solid var(--line); border-left: 4px solid var(--navy); border-radius: 8px;
+  box-shadow: 0 10px 28px #0002; font: 400 13.5px/1.45 "Helvetica Neue", Helvetica, Arial, sans-serif; text-align: left; white-space: normal;
+  letter-spacing: normal; text-transform: none; cursor: auto; }
+.info-pop[hidden] { display: none; }
+.info-p { display: block; }
+.info-p + .info-p { margin-top: 6px; }
+.info-p:empty { display: none; }
+.ctl-row > .info-tip { align-self: center; }
+.toolbar > .info-tip { align-self: center; }
+.tr-actions > .info-tip { align-self: center; }
+.graph-card > summary .info-tip { align-self: center; }
+@media print { .info-tip { display: none !important; } }
+
+/* Course sequence legend: each item is a small card in the colours of the course cards, holding its label */
+.legend { gap: 8px; }
+.legend .lg { display: inline-flex; align-items: center; min-height: 28px; padding: 3px 12px 3px 10px; border-radius: 6px;
+  font-size: 13.5px; font-weight: 600; color: var(--ink); background: #eeeef6; border: 1px solid transparent; border-left: 6px solid transparent; }
+.legend .lg.core { background: #eeeef6; border-left-color: var(--navy); }
+.legend .lg.major { background: #fff4cf; border-color: #e8c95a; border-left-color: var(--major); }
+.legend .lg.minor { background: #e3effa; border-color: #a9cbea; border-left-color: var(--minor); }
+.legend .lg.slot { background: #fff; border: 2px dashed var(--red); border-left-width: 6px; font-weight: 400; color: var(--muted); }
+.legend .lg.done { background: #d9f0d0; border-color: #7bb866; border-left-color: #7bb866; }
+@media print { .legend .lg { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
