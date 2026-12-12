@@ -983,3 +983,114 @@ header nav a { display: inline-flex; align-items: center; gap: 8px; }
 .graph-tip.show { opacity: 1; visibility: visible; transform: scale(1);
   transition: opacity .22s ease, transform .26s cubic-bezier(.2, .8, .3, 1.1), visibility 0s; }
 @media (prefers-reduced-motion: reduce) { .graph-tip, .graph-tip.show { transform: none; transition: opacity .12s linear, visibility 0s; } }
+
+/* Course map, network layout (clusters): zoom and pan inside a fixed box */
+.graph-wrap.is-net { position: relative; overflow: hidden; max-height: none; background: radial-gradient(circle at 50% 45%, #fff 0, #f4f5f9 75%); }
+#graph.net { width: 100%; height: clamp(420px, 72vh, 780px); touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; }
+#graph.net.panning { cursor: grabbing; }
+#graph.net .edge { stroke: #b9bfcc; stroke-width: 1; stroke-opacity: .5; }
+#graph.net .edge.e-member { stroke: var(--c); stroke-opacity: .38; stroke-width: 1.1; }
+#graph.net .edge.e-member.e-shared { stroke-opacity: .3; stroke-dasharray: none; }
+#graph.net .edge.e-prog { stroke: #c7ccd8; stroke-opacity: .7; }
+#graph.net .edge.e-prereq { stroke: var(--red); stroke-opacity: .85; stroke-width: 1.6; }
+#graph.net .dot { fill: var(--c); stroke: #fff; stroke-width: 1.2; fill-opacity: .92; }
+#graph.net .n-hub .dot { fill-opacity: .88; stroke-width: 2; }
+#graph.net .n-prog .dot { fill: var(--red); stroke: #fff; stroke-width: 2; }
+#graph.net .n-course.done .dot { stroke: var(--ok); stroke-width: 2.6; }
+#graph.net text { paint-order: stroke; stroke: rgba(255, 255, 255, .88); stroke-width: 3px; stroke-linejoin: round; fill: #1d2433; }
+#graph.net text.code { pointer-events: auto; cursor: pointer; font-weight: 500; }
+#graph.net .n-course.done text.code { fill: var(--ok); font-weight: 700; }
+#graph.net .net-label { font-weight: 700; pointer-events: auto; cursor: pointer; }
+#graph.net .n-prog .net-label { fill: #fff; stroke: none; }
+#graph.net .node:hover .dot, #graph.net .node:focus-visible .dot { stroke: var(--navy); stroke-width: 2.5; }
+#graph.net .node.sel .dot { stroke: var(--red); stroke-width: 3; }
+#graph.net.has-sel .node:not(.hl), #graph.net.has-sel .edge:not(.hl) { opacity: .12; }
+#graph.net.has-sel .edge.hl { stroke-opacity: .95; stroke-width: 2.2; }
+#graph.net.has-sel .edge.e-member.hl { stroke: var(--c); }
+#graph.net.has-sel .edge.e-prog.hl { stroke: var(--navy); }
+.graph-legend .gli { display: inline-flex; align-items: center; gap: 6px; margin-right: 10px; }
+.graph-legend .gli .gl { margin-left: 0; }
+.graph-legend .net-only, .graph-card.is-net .graph-legend .gli-kind { display: none; }
+.graph-card.is-net .graph-legend .net-only { display: inline-flex; }
+.gl.cluster { width: 22px; height: 12px; background: radial-gradient(circle at 25% 50%, #e4572e 0 4px, transparent 4.5px), radial-gradient(circle at 75% 50%, #2a9d8f 0 6px, transparent 6.5px); }
+.net-zoom { position: absolute; top: 10px; right: 10px; display: grid; gap: 4px; }
+.net-zoom button { width: 34px; height: 34px; border: 1px solid rgba(255, 255, 255, .8); border-radius: 8px; font: 700 18px/1 Helvetica, Arial, sans-serif; color: var(--navy); cursor: pointer;
+  background: rgba(255, 255, 255, .6); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); box-shadow: 0 2px 8px rgba(0, 0, 84, .15); }
+.net-zoom button:hover, .net-zoom button:focus-visible { background: #fff; color: var(--red); }
+.net-hint { position: absolute; left: 50%; top: 12px; transform: translate(-50%, -6px); padding: 6px 12px; border-radius: 8px; font-size: 13px; color: var(--navy); pointer-events: none;
+  background: rgba(255, 255, 255, .7); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); box-shadow: 0 4px 14px rgba(0, 0, 84, .15); opacity: 0; transition: opacity .2s, transform .2s; }
+.net-hint.show { opacity: 1; transform: translate(-50%, 0); }
+.net-legend { position: absolute; left: 10px; bottom: 10px; display: flex; flex-wrap: wrap; gap: 4px; max-width: calc(100% - 70px); max-height: 40%; overflow: auto; }
+.net-legend button { display: inline-flex; align-items: center; gap: 6px; padding: 3px 9px; border: 1px solid rgba(255, 255, 255, .8); border-radius: 999px; font: 12px Helvetica, Arial, sans-serif; color: var(--ink); cursor: pointer;
+  background: rgba(255, 255, 255, .62); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); box-shadow: 0 1px 4px rgba(0, 0, 84, .12); }
+.net-legend button:hover { background: #fff; }
+.net-legend i { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+.net-legend small { color: var(--muted); }
+.graph-wrap:not(.is-net) .net-zoom, .graph-wrap:not(.is-net) .net-hint, .graph-wrap:not(.is-net) .net-legend { display: none; }
+@media (max-width: 700px) {
+  #graph.net { height: 70vh; }
+  .graph-wrap.is-net { display: flex; flex-direction: column; }
+  .net-legend { position: static; max-width: none; max-height: none; padding: 8px; border-top: 1px solid var(--line); background: #fff; }
+  .net-legend button { box-shadow: none; border-color: var(--line); }
+}
+
+/* Course map: the details panel folds into a strip (button at its top) */
+.graph-side { position: sticky; top: calc(var(--head-h, 60px) + 12px); min-width: 0; }
+.graph-side .graph-info { position: static; padding-right: 44px; min-height: 48px; }
+.side-toggle { position: absolute; top: 8px; right: 8px; z-index: 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px; width: 30px; height: 30px; padding: 0;
+  border: 1px solid var(--line); border-radius: 8px; background: #fff; color: var(--navy); font: 700 16px/1 Helvetica, Arial, sans-serif; cursor: pointer; }
+.side-toggle:hover, .side-toggle:focus-visible { border-color: var(--navy); color: var(--red); }
+.side-toggle .st-text { display: none; font-size: 12px; font-weight: 700; letter-spacing: .3px; }
+.graph-body { transition: grid-template-columns .25s ease; }
+.graph-body.side-closed { grid-template-columns: minmax(0, 1fr) 38px; }
+.graph-body.side-closed .graph-info { display: none; }
+.graph-body.side-closed .side-toggle { position: static; width: 38px; height: auto; min-height: 120px; flex-direction: column; padding: 10px 0; }
+.graph-body.side-closed .side-toggle .st-icon { transform: rotate(180deg); }
+.graph-body.side-closed .side-toggle .st-text { display: block; writing-mode: vertical-rl; transform: rotate(180deg); }
+@media (prefers-reduced-motion: reduce) { .graph-body { transition: none; } }
+@media (max-width: 1000px) {
+  .graph-side { order: -1; position: static; }
+  .graph-body.side-closed { grid-template-columns: minmax(0, 1fr); }
+  .graph-body.side-closed .side-toggle { width: 100%; min-height: 0; flex-direction: row; padding: 8px 12px; justify-content: flex-start; }
+  .graph-body.side-closed .side-toggle .st-text { writing-mode: horizontal-tb; transform: none; }
+  .graph-body.side-closed .side-toggle .st-icon { transform: rotate(90deg); }
+  .graph-body:not(.side-closed) .side-toggle .st-icon { transform: rotate(-90deg); }
+}
+
+/* Course sequence: each year is its own block, opened by a navy band, with clear space before the next year */
+.seq-year { padding: 0 14px 6px; margin-bottom: 22px; overflow: hidden; border: 1px solid #d5d9e3; box-shadow: 0 2px 8px rgba(0, 0, 84, .06); }
+.seq-year h2.year-band { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 14px; margin: 0 -14px 4px; padding: 9px 16px;
+  background: var(--navy); color: #fff; font-size: 16px; border-left: 6px solid var(--red); }
+.seq-year h2.year-band::before { display: none; }
+.year-band .yb-num { font-weight: 700; letter-spacing: .2px; }
+.year-band .yb-meta { font-size: 13px; font-weight: 400; color: #c9cdf0; }
+.seq-year .year-band + .seq-sem { border-top: 0; }
+.seq-year:nth-of-type(even) { background: #fbfbfe; }
+
+/* Course sequence: the header block of the PDF (print only), and the page on paper */
+#seq-report { display: none; }
+@media print {
+  #seq-report { display: block; margin: 0 0 8px; padding: 6px 8px; border: 1px solid #bbb; border-left: 4px solid var(--red); break-inside: avoid; }
+  #seq-report h2 { margin: 0 0 4px; font-size: 14px; color: var(--navy); }
+  #seq-report dl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px 14px; margin: 0; }
+  #seq-report dt { font-size: 8.5px; color: #555; text-transform: uppercase; letter-spacing: .3px; }
+  #seq-report dd { margin: 0; font-size: 10px; font-weight: 600; }
+  #graphBox, .seq-controls, #pick-note, .info-tip, #pool, .group-pick { display: none !important; }
+  .seq-layout, .seq-layout.folded { display: block !important; }
+  .seq-year { break-inside: avoid; margin-bottom: 8px; box-shadow: none; padding: 0 8px 4px; }
+  .seq-year h2.year-band { margin: 0 -8px 2px; padding: 4px 10px; font-size: 12px; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .year-band .yb-meta { font-size: 10px; }
+  .seq-sem { grid-template-columns: 80px minmax(0, 1fr) !important; padding: 3px 0; }
+  .seq-cards { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 4px; }
+  .seq-card { padding: 3px 6px; font-size: 9.5px; }
+  .seq-card .sc-top strong { font-size: 10px; }
+  .seq-card.slot .sc-name { visibility: hidden; height: 0; }
+  .seq-card .sc-top .cp { display: inline !important; font-size: 9px; }
+  .legend { margin: 0 0 6px; }
+  .legend .lg { min-height: 0; padding: 1px 8px 1px 6px; font-size: 9px; }
+}
+
+/* Course sequence: the student name beside the starting term (shared with My progress and the PDF) */
+.seq-name input { width: 220px; max-width: 100%; padding: 6px 8px; border: 1px solid #c9cfda; border-radius: 6px; font: inherit; margin-left: 6px; }
+.seq-name input:focus { outline: 2px solid var(--navy); outline-offset: 1px; }
+@media (max-width: 700px) { .seq-name input { width: 100%; margin-left: 0; } }

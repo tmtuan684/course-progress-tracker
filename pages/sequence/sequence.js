@@ -138,7 +138,9 @@ function render() {
   let slotIdx = 0;
   const placedSem = {};
   $('#sequence').innerHTML = [...new Set(data.sequence.map((x) => x.year))].map((y) => {
-    const sems = data.sequence.filter((s) => s.year === y).map((s) => {
+    const list = data.sequence.filter((s) => s.year === y);
+    const t0 = Logic.termFor(start, list[0].sem, breaks), t1 = Logic.termFor(start, list[list.length - 1].sem, breaks);
+    const sems = list.map((s) => {
       const term = Logic.termFor(start, s.sem, breaks);
       const hasBreak = breaks.includes(s.sem);
       const breakBtn = s.sem < 2 ? '' :
@@ -152,7 +154,10 @@ function render() {
         ${hasBreak ? `<small class="warn">${tr('one term break before this')}</small>` : ''}</div>
         <div class="seq-cards">${s.courses.map((id) => courseCard(id, term)).join('')}${open}</div></div>`;
     }).join('');
-    return `<section class="seq-year card"><h2>${tr('Year {n}', { n: y })}</h2>${sems}</section>`;
+    // each year opens with a coloured band: the year, its semesters and the terms they fall in
+    const range = list.length > 1 ? tr('Semesters {a}–{b}', { a: list[0].sem, b: list[list.length - 1].sem }) : tr('Semester {n}', { n: list[0].sem });
+    return `<section class="seq-year card"><h2 class="year-band"><span class="yb-num">${tr('Year {n}', { n: y })}</span>
+      <span class="yb-meta">${range} · ${esc(t0)}${t1 !== t0 ? ` → ${esc(t1)}` : ''}</span></h2>${sems}</section>`;
   }).join('');
 
   const filled = res.slots.filter((o) => o.kind !== 'open').length;
@@ -372,6 +377,84 @@ function setFolded(v) {
   b.textContent = v ? '◀ ' + tr('Pick courses') : tr('Fold') + ' ▶';
   if (v && active >= 0) { active = -1; render(); }
 }
+// ---------- download the chosen sequence ----------
+// One row per course or box, in plan order, with what the page shows: where it sits, what it is, and its status.
+function planRows() {
+  const res = resolveSlots();
+  const rows = [];
+  let i = 0;
+  data.sequence.forEach((s) => {
+    const term = Logic.termFor(start, s.sem, breaks);
+    const base = { year: s.year, sem: s.sem, term, brk: breaks.includes(s.sem) };
+    const status = (id) => {
+      if (state.done.includes(id)) return tr('Completed');
+      const o = Logic.offering(data, id, term);
+      return o === 'unscheduled' ? tr('No schedule yet') : tr(o === 'yes' ? 'Offered' : 'Not offered');
+    };
+    s.courses.forEach((id) => {
+      const c = courseById[id];
+      rows.push({ ...base, code: c.id, name: c.name, cp: c.credits, type: tr(c.category || 'Core'), group: '', status: status(id) });
+    });
+    for (let k = 0; k < s.open; k++, i++) {
+      const o = res.slots[i];
+      if (o.kind === 'course') {
+        const c = courseById[o.id];
+        const type = o.group ? tr(o.group.type) : tr(c.groups.length ? 'Option' : 'Elective');
+        const how = o.group ? tr('suggested for {type}: {g}', { type: tr(o.group.type).toLowerCase(), g: o.group.name }) : o.manual ? tr('chosen by you') : tr('completed course');
+        rows.push({ ...base, code: c.id, name: c.name, cp: c.credits, type, group: how, status: status(o.id) });
+      } else if (o.kind === 'uni') {
+        rows.push({ ...base, code: '', name: tr('Any RMIT course'), cp: '', type: tr('University elective'), group: tr('Elective from another program'), status: o.done ? tr('Completed') : tr('chosen by you') });
+      } else {
+        rows.push({ ...base, code: '', name: tr(slotMeta[i].label || 'Combination course'), cp: '', type: tr('Open combination box'), group: '', status: tr('open') });
+      }
+    }
+  });
+  return rows;
+}
+const fileStem = () => `course-sequence-${data.code}-${start}`.replace(/[^A-Za-z0-9._-]+/g, '-');
+function planFacts() {
+  const name = (loadState().name || '').trim();
+  return [
+    [tr('Program'), tr(data.program).startsWith(data.code) ? tr(data.program) : `${data.code} ${tr(data.program)}`],
+    [tr('Student name'), name || '—'],
+    [tr('Starting term (semester 1)'), start],
+    [NOGROUPS ? '' : tr(STREAMS ? (data.labels.group || 'Minor stream') : 'Major or minors'), NOGROUPS ? '' : choiceText()],
+    [tr('Breaks before semester'), breaks.length ? breaks.slice().sort((a, b) => a - b).join(', ') : '—'],
+    [tr('Planned finish'), Logic.termFor(start, SEMESTERS, breaks)],
+    [tr('Date'), new Date().toLocaleDateString(I18N.locale)],
+  ].filter((f) => f[0]);
+}
+// Excel opens a UTF-8 CSV with a byte-order mark correctly (Vietnamese names included)
+function downloadCsv() {
+  const q = (v) => { const s = String(v ?? ''); return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
+  const lines = planFacts().map((f) => f.map(q).join(','));
+  lines.push('');
+  lines.push([tr('Year'), tr('Plan semester'), tr('Calendar term'), tr('Code'), tr('Course'), tr('Credit points'), tr('Type'), tr('Note'), tr('Status')].map(q).join(','));
+  planRows().forEach((r) => lines.push([r.year, r.sem, r.term + (r.brk ? ` (${tr('one term break before this')})` : ''), r.code, r.name, r.cp, r.type, r.group, r.status].map(q).join(',')));
+  const blob = new Blob(['\ufeff' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+  const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: fileStem() + '.csv' });
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+// PDF: the browser's print dialog ("Save as PDF"), with a header block that only shows on paper
+function printPlan() {
+  $('#seq-report').innerHTML = `<h2>${tr('Course sequence')}</h2><dl>${planFacts().map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>`;
+  const title = document.title;
+  document.title = fileStem();                   // the suggested PDF file name
+  window.print();
+  setTimeout(() => { document.title = title; }, 500);
+}
+$('#seqPdf').addEventListener('click', printPlan);
+// Student name: the same saved name as My progress (and the one My transcript fills in when it is empty)
+const nameBox = $('#seqName');
+nameBox.value = saved.name || '';
+nameBox.addEventListener('input', () => updateSaved({ name: nameBox.value.slice(0, 80) }));
+// changed on another page open in another tab: show it here too (unless the student is typing here)
+window.addEventListener('storage', (e) => {
+  if (e.key === STORAGE_KEY && document.activeElement !== nameBox) nameBox.value = loadState().name || '';
+});
+$('#seqCsv').addEventListener('click', downloadCsv);
+
 // restart everything: ticks, plans, name, starting term, breaks, major/minors and hand-picked boxes
 $('#restart').addEventListener('click', () => { if (restartPlanner()) location.reload(); });
 $('#pool-toggle').addEventListener('click', () => setFolded(!folded));

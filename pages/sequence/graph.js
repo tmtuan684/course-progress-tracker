@@ -7,7 +7,8 @@
   const box = document.querySelector('#graphBox');
   if (!box) return;
   const OPEN_KEY = 'course-planner.graph-open';
-  const LAYOUT_KEY = 'course-planner.graph-layout';   // 'circle' (default) or 'list'
+  const SIDE_KEY = 'course-planner.graph-side';       // '0' when the details panel is folded away
+  const LAYOUT_KEY = 'course-planner.graph-layout';   // 'circle' (default), 'net' or 'list'
   const NS = 'http://www.w3.org/2000/svg';
   const courses = data.courses.filter((c) => !c.uni);
   const byHn = {};
@@ -106,10 +107,20 @@
     const defs = svgEl('defs', {}, svg);
     const marker = svgEl('marker', { id: 'arrow', viewBox: '0 0 10 10', refX: '9', refY: '5', markerWidth: '7', markerHeight: '7', orient: 'auto-start-reverse' }, defs);
     svgEl('path', { d: 'M0 0L10 5L0 10z', fill: 'currentColor' }, marker);
-    const circle = document.querySelector('#graphLayout').value === 'circle';
+    const layout = document.querySelector('#graphLayout').value;
+    const circle = layout === 'circle', isNet = layout === 'net';
     svg.classList.toggle('circle', circle);
+    svg.classList.toggle('net', isNet);
     svg.closest('.graph-wrap').classList.toggle('is-circle', circle);
+    svg.closest('.graph-wrap').classList.toggle('is-net', isNet);
+    box.classList.toggle('is-net', isNet);
     if (!circle) svg.style.maxWidth = '';
+    if (isNet) {
+      drawNet(svg, v);
+      if (selected && !svg.querySelector(`[data-key="${CSS.escape(selected)}"]`)) selected = null;
+      highlight();
+      return;
+    }
     if (circle) {
       drawCircle(svg, v, defs);
       if (selected && !svg.querySelector(`[data-key="${CSS.escape(selected)}"]`)) selected = null;
@@ -306,6 +317,234 @@
     svgEl('text', { x: c, y: c + 13, 'text-anchor': 'middle', class: 'small' }, pg).textContent = tr('{n} courses', { n: seen.size });
   }
 
+  // ---------- network layout (clusters, like a co-occurrence / collaboration map) ----------
+  // Every group is a big node in its own colour and every course a small node, coloured by the first group it is in
+  // (its cluster). Lines join a group to its courses and the program to its groups; red arrows join a prerequisite to
+  // the course it leads to. Positions come from a force simulation: linked nodes pull together, all nodes push apart,
+  // so courses shared by several groups sit between them. Node size grows with the number of links.
+  // The map zooms (buttons, Ctrl + wheel, pinch, + / - keys) and pans (drag); labels that would overlap are hidden
+  // until there is room for them.
+  const PALETTE = ['#e4572e', '#2a9d8f', '#d4a017', '#4c78a8', '#9c6ade', '#59a14f', '#d37295', '#8c6d31', '#17becf', '#f28e2b', '#7f7f7f', '#bcbd22'];
+  const net = { sig: null, pos: null, k: 1, tx: 0, ty: 0, fitted: false, items: [], links: [], paint: null };
+  const seeded = (s) => { let h = 2166136261; for (const ch of s) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return () => { h ^= h << 13; h ^= h >>> 17; h ^= h << 5; return ((h >>> 0) % 10000) / 10000; }; };
+
+  function netLayout(v, tall) {
+    // nodes and links of this view
+    const items = [{ key: 'p', kind: 'prog', r: 30, label: data.code }];
+    const colorOf = {};
+    let pi = 0;
+    v.hubs.forEach((h) => { colorOf[h.key] = h.kind === 'core' ? '#000054' : h.kind === 'linked' ? '#9aa1ae' : PALETTE[pi++ % PALETTE.length]; });
+    const firstHub = {}, ids = [];
+    v.hubs.forEach((h) => h.members.forEach((id) => { if (!(id in firstHub)) { firstHub[id] = h; ids.push(id); } }));
+    const links = [];
+    v.hubs.forEach((h) => {
+      links.push({ a: 'p', b: h.key, kind: 'prog', len: 150, w: 0.4 });
+      h.members.forEach((id) => links.push({ a: h.key, b: 'c:' + id, kind: 'member', hub: h, own: firstHub[id] === h, len: firstHub[id] === h ? 55 : 95, w: firstHub[id] === h ? 1 : 0.45 }));
+    });
+    ids.forEach((id) => prereqOf[id].forEach((p) => { if (p in firstHub) links.push({ a: 'c:' + p, b: 'c:' + id, kind: 'prereq', len: 60, w: 0.6 }); }));
+    const deg = {};
+    links.forEach((l) => { deg[l.a] = (deg[l.a] || 0) + 1; deg[l.b] = (deg[l.b] || 0) + 1; });
+    const short = (h) => h.label.replace(/^[^:]+:\s*/, '');
+    const twice = new Set(v.hubs.map(short).filter((s, i, a) => a.indexOf(s) !== i));
+    v.hubs.forEach((h) => { h.netLabel = twice.has(short(h)) ? h.label : short(h); });   // a major and a minor of the same name keep their type
+    v.hubs.forEach((h) => items.push({ key: h.key, kind: 'hub', hub: h, color: colorOf[h.key], r: 9 + 2.2 * Math.sqrt(h.members.length), label: h.netLabel }));
+    ids.forEach((id) => items.push({ key: 'c:' + id, kind: 'course', id, hub: firstHub[id], color: colorOf[firstHub[id].key], r: 3.5 + 1.6 * Math.sqrt(deg['c:' + id] || 1), label: id }));
+    items.forEach((it) => { it.deg = deg[it.key] || 0; });
+
+    // the same view as last time: keep the positions (and the zoom) so a redraw after a tick does not move anything
+    const sig = (tall ? 'tall|' : 'wide|') + items.map((it) => it.key).join('|');
+    if (sig === net.sig && net.pos) { items.forEach((it) => Object.assign(it, net.pos[it.key])); return { items, links, colorOf, same: true }; }
+
+    // starting places: groups on a ring, their courses close around them (seeded, so the map is the same every time)
+    const rnd = seeded(sig);
+    const byKey = {};
+    items.forEach((it) => { byKey[it.key] = it; });
+    const hubsList = items.filter((it) => it.kind === 'hub');
+    hubsList.forEach((it, i) => { const a = (2 * Math.PI * i) / hubsList.length; it.x = 260 * Math.cos(a); it.y = 260 * Math.sin(a); });
+    byKey.p.x = 0; byKey.p.y = 0;
+    items.filter((it) => it.kind === 'course').forEach((it) => { const h = byKey[it.hub.key]; it.x = h.x + (rnd() - 0.5) * 120; it.y = h.y + (rnd() - 0.5) * 120; });
+    items.forEach((it) => { it.vx = 0; it.vy = 0; });
+    const L = links.map((l) => ({ ...l, A: byKey[l.a], B: byKey[l.b] }));
+    const n = items.length, STEPS = 360;
+    for (let s = 0; s < STEPS; s++) {
+      const heat = 1 - s / STEPS;
+      for (let i = 0; i < n; i++) {                       // everything pushes everything apart; no overlap
+        const a = items[i];
+        for (let j = i + 1; j < n; j++) {
+          const b = items[j];
+          let dx = a.x - b.x, dy = a.y - b.y, d2 = dx * dx + dy * dy;
+          if (d2 < 0.01) { dx = rnd() - 0.5; dy = rnd() - 0.5; d2 = 0.5; }
+          const d = Math.sqrt(d2), min = a.r + b.r + 6;
+          let f = 1800 / d2;
+          if (d < min) f += (min - d) * 0.5;
+          const fx = (dx / d) * f, fy = (dy / d) * f;
+          a.vx += fx; a.vy += fy; b.vx -= fx; b.vy -= fy;
+        }
+      }
+      L.forEach((l) => {                                  // links pull like springs
+        const dx = l.B.x - l.A.x, dy = l.B.y - l.A.y, d = Math.sqrt(dx * dx + dy * dy) || 1;
+        const f = (d - l.len) * 0.04 * l.w, fx = (dx / d) * f, fy = (dy / d) * f;
+        l.A.vx += fx; l.A.vy += fy; l.B.vx -= fx; l.B.vy -= fy;
+      });
+      items.forEach((it) => {
+        // a light pull to the middle keeps the clusters together; weaker along the long side of the box
+        it.vx -= it.x * (tall ? 0.0055 : 0.0022); it.vy -= it.y * (tall ? 0.0022 : 0.0055);
+        const sp = Math.hypot(it.vx, it.vy), cap = 2 + 22 * heat;
+        if (sp > cap) { it.vx *= cap / sp; it.vy *= cap / sp; }
+        it.x += it.vx; it.y += it.vy;
+        it.vx *= 0.55; it.vy *= 0.55;
+      });
+    }
+    net.sig = sig;
+    net.pos = {};
+    items.forEach((it) => { net.pos[it.key] = { x: it.x, y: it.y }; });
+    net.fitted = false;
+    return { items, links, colorOf, same: false };
+  }
+
+  function drawNet(svg, v) {
+    const done = new Set(loadState().done);
+    const W = svg.clientWidth || 800, H = svg.clientHeight || 600;
+    const { items, links, colorOf } = netLayout(v, H > W * 1.1);
+    const byKey = {};
+    items.forEach((it) => { byKey[it.key] = it; });
+    svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    svg.style.maxWidth = '';
+    const gEdges = svgEl('g', { class: 'edges' }, svg);
+    const gArrows = svgEl('g', { class: 'edges' }, svg);
+    const gNodes = svgEl('g', { class: 'nodes' }, svg);
+    links.forEach((l) => {
+      const cls = l.kind === 'prog' ? 'e-prog' : l.kind === 'prereq' ? 'e-prereq' : `e-member k-${l.hub.kind}${l.own ? '' : ' e-shared'}`;
+      l.el = svgEl('path', { class: 'edge ' + cls, 'data-a': l.a, 'data-b': l.b, style: l.hub ? `--c:${colorOf[l.hub.key]}` : '' }, l.kind === 'prereq' ? gArrows : gEdges);
+      if (l.kind === 'prereq') l.el.setAttribute('marker-end', 'url(#arrow)');
+      l.A = byKey[l.a]; l.B = byKey[l.b];
+    });
+    // big nodes last, so they sit on top
+    items.slice().sort((a, b) => a.r - b.r).forEach((it) => {
+      const isDone = it.kind === 'course' && done.has(it.id);
+      let title;
+      if (it.kind === 'prog') title = `${data.code} ${tr(data.program)}`;
+      else if (it.kind === 'hub') title = `${it.hub.label} (${it.hub.members.filter((id) => done.has(id)).length}/${it.hub.members.length})`;
+      else title = `${it.id} ${courseById[it.id].name}${isDone ? ' (' + tr('Completed') + ')' : ''}`;
+      const g = svgEl('g', { class: `node n-${it.kind === 'prog' ? 'prog' : it.kind === 'hub' ? 'hub' : 'course'} k-${it.hub ? it.hub.kind : 'prog'}${isDone ? ' done' : ''}`,
+        'data-key': it.key, tabindex: '0', role: 'button', 'aria-label': title, 'data-tip': title, style: it.color ? `--c:${it.color}` : '' }, gNodes);
+      it.dot = svgEl('circle', { class: 'dot' }, g);
+      it.text = svgEl('text', { class: it.kind === 'course' ? 'code' : 'net-label', 'text-anchor': 'middle' }, g);
+      it.text.textContent = it.kind === 'course' ? it.label + (isDone ? ' ✓' : '') : it.kind === 'prog' ? data.code : cut(it.label, 26);
+      it.font = it.kind === 'prog' ? 11 : it.kind === 'hub' ? 12 + Math.min(5, Math.sqrt(it.hub.members.length) * 0.7) : 9.5 + Math.min(3, it.deg * 0.35);
+    });
+    net.items = items;
+    net.links = links;
+    net.W = W; net.H = H;
+    netLegend(v, colorOf, done);
+    if (!net.fitted) netFit(false);
+    netPaint();
+  }
+
+  // world -> screen: x * k + tx. Node sizes and fonts grow more slowly than the zoom, so zooming in makes room for labels.
+  function netPaint() {
+    const svg = document.querySelector('#graph');
+    if (!svg.classList.contains('net')) return;
+    const { k, tx, ty } = net, grow = Math.sqrt(k / (net.fitK || k));
+    const small = Math.max(0.6, Math.min(1, net.W / 900));     // a narrow box (phone) draws smaller nodes and labels
+    const S = (it) => [it.x * k + tx, it.y * k + ty];
+    net.items.forEach((it) => {
+      const [x, y] = S(it), r = it.r * small * Math.max(0.6, Math.min(2.2, grow));
+      it.sx = x; it.sy = y; it.sr = r;
+      it.dot.setAttribute('cx', x.toFixed(1)); it.dot.setAttribute('cy', y.toFixed(1)); it.dot.setAttribute('r', r.toFixed(1));
+      it.fs = it.font * Math.max(0.82, small) * Math.max(0.85, Math.min(1.6, Math.pow(grow, 0.5)));
+      if (it.kind === 'prog') it.fs = Math.min(it.fs, (r * 1.8) / (it.text.textContent.length * 0.62));   // the code fits inside the red circle
+      it.text.setAttribute('font-size', it.fs.toFixed(1));
+    });
+    net.links.forEach((l) => {
+      const { A, B } = l;
+      let x1 = A.sx, y1 = A.sy, x2 = B.sx, y2 = B.sy;
+      const dx = x2 - x1, dy = y2 - y1, d = Math.hypot(dx, dy) || 1;
+      if (l.kind === 'prereq') { x1 += (dx / d) * A.sr; y1 += (dy / d) * A.sr; x2 -= (dx / d) * (B.sr + 2); y2 -= (dy / d) * (B.sr + 2); }
+      const bow = l.kind === 'prog' ? 0 : 0.12;           // a gentle curve, as in a citation map
+      const qx = (x1 + x2) / 2 - dy * bow, qy = (y1 + y2) / 2 + dx * bow;
+      l.el.setAttribute('d', `M${x1.toFixed(1)} ${y1.toFixed(1)}Q${qx.toFixed(1)} ${qy.toFixed(1)} ${x2.toFixed(1)} ${y2.toFixed(1)}`);
+    });
+    // labels: the program, groups and best-linked courses first. Each label tries a few places (on or below the node,
+    // then above it); one that would overlap a shown label or a big node is hidden until zooming in makes room.
+    const hasSel = svg.classList.contains('has-sel');
+    const rank = (it) => (hasSel && it.dot.parentNode.classList.contains('hl') ? 1000 : 0) + (it.kind === 'prog' ? 900 : it.kind === 'hub' ? 500 + it.r : it.deg);
+    const big = net.items.filter((it) => it.kind !== 'course').map((it) => ({ key: it.key, b: [it.sx - it.sr, it.sy - it.sr, it.sx + it.sr, it.sy + it.sr] }));
+    const shown = [];
+    const hit = (b, list) => list.some((o) => b[0] < o[2] && b[2] > o[0] && b[1] < o[3] && b[3] > o[1]);
+    net.items.slice().sort((a, b) => rank(b) - rank(a)).forEach((it) => {
+      const w = it.text.textContent.length * it.fs * (it.kind === 'course' ? 0.56 : 0.6), h = it.fs * 1.15;
+      // centre lines of the places to try
+      const spots = it.kind === 'prog' ? [it.sy]
+        : it.kind === 'hub' ? [it.sy, it.sy + it.sr + h * 0.6, it.sy - it.sr - h * 0.6]
+        : [it.sy + it.sr + h * 0.55, it.sy - it.sr - h * 0.55];
+      const others = big.filter((o) => o.key !== it.key).map((o) => o.b);
+      let place = null;
+      if (it.sx < -w || it.sx > net.W + w) { it.text.style.display = 'none'; return; }
+      const lx = Math.max(w / 2 + 2, Math.min(net.W - w / 2 - 2, it.sx));   // a label near the edge slides in rather than being cut
+      for (const cy of spots) {
+        const box = [lx - w / 2, cy - h / 2, lx + w / 2, cy + h / 2];
+        if (box[3] < 0 || box[1] > net.H) continue;
+        if (it.kind === 'prog' || (!hit(box, shown) && (it.kind !== 'course' || !hit(box, others)))) { place = { cy, box }; break; }
+      }
+      it.text.style.display = place ? '' : 'none';
+      if (!place) return;
+      shown.push(place.box);
+      it.text.setAttribute('x', lx.toFixed(1));
+      it.text.setAttribute('y', (place.cy + it.fs * 0.35).toFixed(1));
+    });
+  }
+
+  function netFit(animate) {
+    if (!net.items.length) return;
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    net.items.forEach((it) => { x0 = Math.min(x0, it.x); y0 = Math.min(y0, it.y); x1 = Math.max(x1, it.x); y1 = Math.max(y1, it.y); });
+    // node sizes and labels are in screen px, so only the centres are scaled: leave room around them for both
+    // the group list floats over the bottom of the map (on wide screens): keep the map above it
+    const leg = document.querySelector('.graph-wrap .net-legend');
+    const below = leg && getComputedStyle(leg).position === 'absolute' ? leg.offsetHeight + 10 : 0;
+    const pad = Math.min(50, net.W * 0.07), side = net.W > 600 ? 40 : 0, h = net.H - below;   // side: room for the zoom buttons
+    const k = Math.min((net.W - 2 * pad - side) / (x1 - x0 || 1), (h - 2 * pad - 20) / (y1 - y0 || 1), 12);
+    net.fitK = k;
+    netGo(k, net.W / 2 - ((x0 + x1) / 2) * k, h / 2 - ((y0 + y1) / 2) * k, animate);
+    net.fitted = true;
+  }
+  // move to a zoom and offset, smoothly unless the person asked for less motion
+  let netAnim = 0;
+  function netGo(k, tx, ty, animate) {
+    cancelAnimationFrame(netAnim);
+    const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!animate || reduce) { Object.assign(net, { k, tx, ty }); netPaint(); return; }
+    const from = { k: net.k, tx: net.tx, ty: net.ty }, t0 = performance.now(), T = 260;
+    const step = (now) => {
+      const p = Math.min(1, (now - t0) / T), e = 1 - Math.pow(1 - p, 3);
+      net.k = from.k + (k - from.k) * e; net.tx = from.tx + (tx - from.tx) * e; net.ty = from.ty + (ty - from.ty) * e;
+      netPaint();
+      if (p < 1) netAnim = requestAnimationFrame(step);
+    };
+    netAnim = requestAnimationFrame(step);
+  }
+  // zoom by a factor around a point of the map (screen px); kept between half the fitted size and 8 times it
+  function netZoom(f, px, py, animate) {
+    const fit = net.fitK || 1, k = Math.max(fit * 0.5, Math.min(fit * 8, net.k * f));
+    if (px === undefined) { px = net.W / 2; py = net.H / 2; }
+    const wx = (px - net.tx) / net.k, wy = (py - net.ty) / net.k;
+    netGo(k, px - wx * k, py - wy * k, animate);
+  }
+  function netCenterOn(key) {
+    const it = net.items.find((x) => x.key === key);
+    if (!it) return;
+    const k = Math.max(net.k, (net.fitK || 1) * 1.8);
+    netGo(k, net.W / 2 - it.x * k, net.H / 2 - it.y * k, true);
+  }
+  // the colour of each group (its cluster), under the map; click one to select it
+  function netLegend(v, colorOf, done) {
+    const wrap = document.querySelector('.graph-wrap');
+    let el = wrap.querySelector('.net-legend');
+    if (!el) { el = document.createElement('div'); el.className = 'net-legend'; wrap.appendChild(el); }
+    el.innerHTML = v.hubs.map((h) => `<button type="button" data-go="${esc(h.key)}"><i style="background:${colorOf[h.key]}"></i>${esc(h.netLabel || h.label)} <small>${h.members.filter((id) => done.has(id)).length}/${h.members.length}</small></button>`).join('');
+  }
+
   // ---------- selecting ----------
   function highlight() {
     const svg = document.querySelector('#graph');
@@ -313,7 +552,7 @@
     svg.querySelectorAll('.hl').forEach((el) => el.classList.remove('hl'));
     svg.querySelectorAll('.sel').forEach((el) => el.classList.remove('sel'));
     info();
-    if (!selected) return;
+    if (!selected) { if (svg.classList.contains('net')) netPaint(); return; }
     const on = new Set([selected]);
     svg.querySelectorAll('.edge').forEach((e) => {
       const a = e.dataset.a, b = e.dataset.b;
@@ -325,6 +564,7 @@
     svg.querySelectorAll('.node').forEach((n) => { if (on.has(n.dataset.key)) n.classList.add('hl'); });
     const me = svg.querySelector(`.node[data-key="${CSS.escape(selected)}"]`);
     if (me) me.classList.add('sel');
+    if (svg.classList.contains('net')) netPaint();     // the highlighted nodes get their labels first
   }
   const courseBtn = (id) => `<button type="button" class="chip-btn" data-go="c:${esc(id)}"><b>${esc(id)}</b> ${esc(courseById[id].name)}</button>`;
   function info() {
@@ -332,7 +572,7 @@
     const done = new Set(loadState().done);
     if (!selected) { el.innerHTML = `<p class="hint">${tr('Click a course or a group to see how it is linked.')}</p>`; return; }
     if (selected === 'p') {
-      el.innerHTML = `<h3>${esc(data.code)} · ${esc(tr(data.program))}</h3><p>${tr('{n} courses', { n: courses.length })}, ${tr('{d} of {n} completed', { d: courses.filter((c) => done.has(c.id)).length, n: courses.length })}.</p>
+      el.innerHTML = `<h3>${tr(data.program).startsWith(data.code) ? '' : esc(data.code) + ' · '}${esc(tr(data.program))}</h3><p>${tr('{n} courses', { n: courses.length })}, ${tr('{d} of {n} completed', { d: courses.filter((c) => done.has(c.id)).length, n: courses.length })}.</p>
         <p>${hubs.map((h) => `<button type="button" class="chip-btn" data-go="${esc(h.key)}">${esc(h.label)}</button>`).join(' ')}</p>`;
       return;
     }
@@ -358,7 +598,10 @@
     if (key && !document.querySelector(`#graph .node[data-key="${CSS.escape(key)}"]`)) {   // not shown in this view: show everything
       document.querySelector('#graphShow').value = 'all'; draw(); selected = key; highlight();
     } else highlight();
-    if (scroll && selected) document.querySelector(`#graph .node[data-key="${CSS.escape(selected)}"]`)?.scrollIntoView({ block: 'center', inline: 'nearest' });
+    if (scroll && selected) {
+      if (document.querySelector('#graph').classList.contains('net')) { netCenterOn(selected); document.querySelector('.graph-wrap').scrollIntoView({ block: 'nearest' }); }
+      else document.querySelector(`#graph .node[data-key="${CSS.escape(selected)}"]`)?.scrollIntoView({ block: 'center', inline: 'nearest' });
+    }
   }
 
   // ---------- controls ----------
@@ -367,18 +610,44 @@
     showOptions();
     sel.addEventListener('change', () => { selected = null; draw(); });
     const lay = document.querySelector('#graphLayout');
-    try { lay.value = localStorage.getItem(LAYOUT_KEY) === 'list' ? 'list' : 'circle'; } catch (e) { /* circle */ }
+    try { const saved = localStorage.getItem(LAYOUT_KEY); lay.value = saved === 'list' || saved === 'net' ? saved : 'circle'; } catch (e) { /* circle */ }
     lay.addEventListener('change', () => {
       try { localStorage.setItem(LAYOUT_KEY, lay.value); } catch (e) { /* not remembered */ }
       draw();
-      if (selected) document.querySelector(`#graph .node[data-key="${CSS.escape(selected)}"]`)?.scrollIntoView({ block: 'center', inline: 'nearest' });
+      if (selected && lay.value === 'net') netCenterOn(selected);
+      else if (selected) document.querySelector(`#graph .node[data-key="${CSS.escape(selected)}"]`)?.scrollIntoView({ block: 'center', inline: 'nearest' });
     });
     const svg = document.querySelector('#graph');
-    svg.addEventListener('click', (e) => { const n = e.target.closest('.node'); select(n ? n.dataset.key : null); });
+    svg.addEventListener('click', (e) => {
+      if (dragged) { dragged = false; return; }        // the end of a drag that moved the map, not a click
+      const n = e.target.closest('.node'); select(n ? n.dataset.key : null);
+    });
     svg.addEventListener('keydown', (e) => {
       const n = e.target.closest('.node');
       if (n && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); select(n.dataset.key); }
       if (e.key === 'Escape') select(null);
+      if (svg.classList.contains('net')) {
+        if (e.key === '+' || e.key === '=') { e.preventDefault(); netZoom(1.4, undefined, undefined, true); }
+        if (e.key === '-' || e.key === '_') { e.preventDefault(); netZoom(1 / 1.4, undefined, undefined, true); }
+        if (e.key === '0') { e.preventDefault(); netFit(true); }
+      }
+    });
+    setupNetControls(svg);
+    // the details panel on the right folds into a narrow strip, giving the map the room
+    const body = document.querySelector('.graph-body'), sideBtn = document.querySelector('#graphSideBtn');
+    const setSide = (open) => {
+      body.classList.toggle('side-closed', !open);
+      sideBtn.setAttribute('aria-expanded', String(open));
+      const label = tr(open ? 'Hide details' : 'Show details');
+      sideBtn.title = label; sideBtn.setAttribute('aria-label', label);
+    };
+    let sideOpen = true;
+    try { sideOpen = localStorage.getItem(SIDE_KEY) !== '0'; } catch (e) { /* open */ }
+    setSide(sideOpen);
+    sideBtn.addEventListener('click', () => {
+      sideOpen = !sideOpen;
+      setSide(sideOpen);
+      try { localStorage.setItem(SIDE_KEY, sideOpen ? '1' : '0'); } catch (e) { /* not remembered */ }
     });
     document.querySelector('#graphInfo').addEventListener('click', (e) => { const b = e.target.closest('[data-go]'); if (b) { selected = null; select(b.dataset.go, true); } });
     const find = document.querySelector('#graphFind');
@@ -392,6 +661,95 @@
     });
     draw();
   }
+  // network layout: zoom buttons, Ctrl + wheel (or a trackpad pinch), two-finger pinch, and drag to move
+  let dragged = false;
+  function setupNetControls(svg) {
+    const wrap = svg.closest('.graph-wrap');
+    const bar = document.createElement('div');
+    bar.className = 'net-zoom';
+    bar.innerHTML = `<button type="button" data-z="in" aria-label="${esc(tr('Zoom in'))}" title="${esc(tr('Zoom in'))}">+</button>`
+      + `<button type="button" data-z="out" aria-label="${esc(tr('Zoom out'))}" title="${esc(tr('Zoom out'))}">−</button>`
+      + `<button type="button" data-z="fit" aria-label="${esc(tr('Fit to view'))}" title="${esc(tr('Fit to view'))}">⤢</button>`;
+    wrap.appendChild(bar);
+    const hint = document.createElement('div');
+    hint.className = 'net-hint';
+    hint.textContent = tr('Hold Ctrl (⌘ on Mac) and scroll to zoom; drag to move.');
+    wrap.appendChild(hint);
+    let hintTimer = 0;
+    const flashHint = () => { hint.classList.add('show'); clearTimeout(hintTimer); hintTimer = setTimeout(() => hint.classList.remove('show'), 1600); };
+    bar.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-z]');
+      if (!b) return;
+      if (b.dataset.z === 'fit') netFit(true); else netZoom(b.dataset.z === 'in' ? 1.4 : 1 / 1.4, undefined, undefined, true);
+    });
+    wrap.addEventListener('click', (e) => { const b = e.target.closest('.net-legend [data-go]'); if (b) { selected = null; select(b.dataset.go, true); } });
+    const local = (e) => { const r = svg.getBoundingClientRect(); return [(e.clientX - r.left) * (net.W / r.width), (e.clientY - r.top) * (net.H / r.height)]; };
+    svg.addEventListener('wheel', (e) => {
+      if (!svg.classList.contains('net')) return;
+      if (!e.ctrlKey && !e.metaKey) { flashHint(); return; }   // a plain wheel still scrolls the page
+      e.preventDefault();
+      hideTip();
+      const [x, y] = local(e);
+      netZoom(Math.exp(-e.deltaY * 0.0022), x, y, false);
+    }, { passive: false });
+    svg.addEventListener('dblclick', (e) => {
+      if (!svg.classList.contains('net') || e.target.closest('.node')) return;
+      const [x, y] = local(e);
+      netZoom(e.shiftKey ? 1 / 1.8 : 1.8, x, y, true);
+    });
+    const pts = new Map();
+    let start = null;
+    svg.addEventListener('pointerdown', (e) => {
+      if (!svg.classList.contains('net') || e.button > 0) return;
+      pts.set(e.pointerId, local(e));
+      start = { k: net.k, tx: net.tx, ty: net.ty, pts: new Map(pts), moved: 0 };
+      svg.setPointerCapture(e.pointerId);
+    });
+    svg.addEventListener('pointermove', (e) => {
+      if (!start || !pts.has(e.pointerId)) return;
+      pts.set(e.pointerId, local(e));
+      const now = [...pts.values()], was = [...start.pts.values()];
+      if (now.length === 1 && was.length === 1) {
+        const dx = now[0][0] - was[0][0], dy = now[0][1] - was[0][1];
+        start.moved = Math.max(start.moved, Math.hypot(dx, dy));
+        if (start.moved < 4) return;
+        svg.classList.add('panning');
+        hideTip();
+        net.tx = start.tx + dx; net.ty = start.ty + dy;
+        netPaint();
+      } else if (now.length >= 2 && was.length >= 2) {     // pinch: zoom around the middle of the two fingers
+        const d0 = Math.hypot(was[0][0] - was[1][0], was[0][1] - was[1][1]) || 1, d1 = Math.hypot(now[0][0] - now[1][0], now[0][1] - now[1][1]);
+        const m0 = [(was[0][0] + was[1][0]) / 2, (was[0][1] + was[1][1]) / 2], m1 = [(now[0][0] + now[1][0]) / 2, (now[0][1] + now[1][1]) / 2];
+        const fit = net.fitK || 1, k = Math.max(fit * 0.5, Math.min(fit * 8, start.k * (d1 / d0)));
+        const wx = (m0[0] - start.tx) / start.k, wy = (m0[1] - start.ty) / start.k;
+        net.k = k; net.tx = m1[0] - wx * k; net.ty = m1[1] - wy * k;
+        start.moved = 99;
+        hideTip();
+        netPaint();
+      }
+    });
+    const end = (e) => {
+      if (!pts.has(e.pointerId)) return;
+      pts.delete(e.pointerId);
+      if (start && start.moved >= 4) dragged = true;
+      svg.classList.remove('panning');
+      start = pts.size ? { k: net.k, tx: net.tx, ty: net.ty, pts: new Map(pts), moved: 99 } : null;
+      setTimeout(() => { dragged = false; }, 0);     // only the click that ends this drag is skipped
+    };
+    svg.addEventListener('pointerup', end);
+    svg.addEventListener('pointercancel', end);
+    // the map's box changed size (window resized, info panel moved): keep the view, refit if it was never zoomed
+    new ResizeObserver(() => {
+      if (!svg.classList.contains('net') || !net.items.length) return;
+      const W = svg.clientWidth, H = svg.clientHeight;
+      if (!W || (W === net.W && H === net.H)) return;
+      net.tx += (W - net.W) / 2; net.ty += (H - net.H) / 2;
+      net.W = W; net.H = H;
+      svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+      netPaint();
+    }).observe(svg);
+  }
+
   let ready = false;
   const open = () => { if (!ready) { ready = true; setup(); } };
   box.addEventListener('toggle', () => {
@@ -458,9 +816,9 @@
     tip.classList.add('show');
   }
   const graphSvg = document.querySelector('#graph');
-  graphSvg.addEventListener('mouseover', (e) => showTip(e.target.closest('#graph.circle .node')));
+  graphSvg.addEventListener('mouseover', (e) => { if (!graphSvg.classList.contains('panning')) showTip(e.target.closest('#graph.circle .node, #graph.net .node')); });
   graphSvg.addEventListener('mouseleave', hideTip);
-  graphSvg.addEventListener('focusin', (e) => showTip(e.target.closest('#graph.circle .node')));
+  graphSvg.addEventListener('focusin', (e) => showTip(e.target.closest('#graph.circle .node, #graph.net .node')));
   graphSvg.addEventListener('focusout', hideTip);
   window.addEventListener('scroll', hideTip, true);
 })();

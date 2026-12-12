@@ -17,6 +17,8 @@
     </div>
     <nav><a href="programs.html">Program plan</a><a href="transcript.html">My transcript</a><a href="progress.html">My progress</a><a href="courses.html">Course list</a><a href="sequence.html" class="current">Course sequence</a><a href="guide.html">Guide</a></nav>
     <div class="actions">
+      <button id="seqPdf">Download PDF</button>
+      <button id="seqCsv">Download Excel (CSV)</button>
       <button id="restart" class="danger">Restart planner</button>
     </div>
   </header>
@@ -27,6 +29,8 @@
     </div>
     <div class="seq-controls">
       <div class="ctl-row">
+        <label class="seq-name">Student name
+          <input id="seqName" type="text" maxlength="80" autocomplete="name" placeholder="Type your name for the report"></label>
         <label>Starting term (semester 1)
           <select id="start" aria-label="Starting term"></select></label>
         <div class="group-pick" id="groupPickWrap">
@@ -41,20 +45,25 @@
       <p class="hint" id="summary"></p>
     </div>
     <details id="graphBox" class="card graph-card">
-      <summary><span class="graph-title">Course map</span> <span class="info-tip"><button type="button" class="info-btn" aria-expanded="false" aria-label="Instructions" title="Instructions">i</button><span class="info-pop" role="note" hidden><span class="info-p">How the courses are linked: prerequisites, core courses, majors, minors and the whole program.</span><span class="info-p">Click a course or a group to highlight its links.</span><span class="info-p" id="graphNote"></span></span></span></summary>
+      <summary><span class="graph-title">Course map</span> <span class="info-tip"><button type="button" class="info-btn" aria-expanded="false" aria-label="Instructions" title="Instructions">i</button><span class="info-pop" role="note" hidden><span class="info-p">How the courses are linked: prerequisites, core courses, majors, minors and the whole program.</span><span class="info-p">Click a course or a group to highlight its links.</span><span class="info-p">Network layout: zoom with + and −, Ctrl + scroll or a pinch; drag to move.</span><span class="info-p" id="graphNote"></span></span></span></summary>
       <div class="graph-tools">
-        <label>Layout <select id="graphLayout" aria-label="Layout"><option value="circle">Circle (body of knowledge)</option><option value="list">List</option></select></label>
+        <label>Layout <select id="graphLayout" aria-label="Layout"><option value="circle">Circle (body of knowledge)</option><option value="net">Network (clusters)</option><option value="list">List</option></select></label>
         <label>Show <select id="graphShow" aria-label="Show"></select></label>
         <label>Find a course <input id="graphFind" type="search" placeholder="Code or name, then Enter"></label>
       </div>
-      <p class="graph-legend"><span class="gl prog"></span>Program <span class="gl core"></span>Core <span class="gl major"></span>Major
-        <span class="gl minor"></span>Minor <span class="gl list"></span>Option list <span class="gl arrow"></span>Prerequisite → next course <span class="gl shared"></span>Shared course (links two groups)
-        <span class="gl done">✓</span>Completed</p>
+      <p class="graph-legend"><span class="gli"><span class="gl prog"></span>Program</span> <span class="gli gli-kind"><span class="gl core"></span>Core</span> <span class="gli gli-kind"><span class="gl major"></span>Major</span>
+        <span class="gli gli-kind"><span class="gl minor"></span>Minor</span> <span class="gli gli-kind"><span class="gl list"></span>Option list</span> <span class="gli net-only"><span class="gl cluster"></span>Group colour (cluster) · size = number of links</span>
+        <span class="gli"><span class="gl arrow"></span>Prerequisite → next course</span> <span class="gli"><span class="gl shared"></span>Shared course (links two groups)</span>
+        <span class="gli"><span class="gl done">✓</span>Completed</span></p>
       <div class="graph-body">
         <div class="graph-wrap"><svg id="graph" role="group" aria-label="Course map"></svg></div>
-        <div id="graphInfo" class="graph-info" aria-live="polite"></div>
+        <aside class="graph-side">
+          <button type="button" class="side-toggle" id="graphSideBtn" aria-expanded="true" aria-controls="graphInfo" title="Hide details" aria-label="Hide details"><span class="st-icon" aria-hidden="true">»</span><span class="st-text">Details</span></button>
+          <div id="graphInfo" class="graph-info" aria-live="polite"></div>
+        </aside>
       </div>
     </details>
+    <div id="seq-report" aria-hidden="true"></div>
     <p class="legend"><span class="sw core"></span>Core / STEM / Capstone
       <span class="sw major"></span>Major course <span class="sw minor"></span>Minor course
       <span class="sw slot"></span>Open combination slot <span class="sw done"></span>Completed</p>
